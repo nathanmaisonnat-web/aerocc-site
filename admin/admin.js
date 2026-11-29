@@ -19,9 +19,10 @@ async function api(chemin, corps) {
   return j;
 }
 let toastMinuteur;
-function toast(texte, erreur) {
+function toast(texte, erreur, lien) {
   const t = $('toast'); t.textContent = texte; t.classList.toggle('erreur', !!erreur); t.hidden = false;
-  clearTimeout(toastMinuteur); toastMinuteur = setTimeout(() => (t.hidden = true), erreur ? 6000 : 3000);
+  if (lien) t.insertAdjacentHTML('beforeend', ` <a href="${esc(lien)}" target="_blank" rel="noopener">Voir sur le site →</a>`);
+  clearTimeout(toastMinuteur); toastMinuteur = setTimeout(() => (t.hidden = true), erreur || lien ? 7000 : 3000);
 }
 const quand = at => new Date(at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const prixTxt = n => `${Number(n).toLocaleString('fr-FR')} €`;
@@ -67,6 +68,7 @@ function brancherConnexion() {
     catch (e) { msg.textContent = e.message; msg.classList.add('erreur'); form.elements.code.select(); }
   });
   $('deconnexion').addEventListener('click', async () => { await api('/deconnexion', {}).catch(() => {}); ecran('connexion'); });
+  $('publier').addEventListener('click', ev => publier(ev.currentTarget));
 }
 
 /* ---------- onglets ---------- */
@@ -165,12 +167,24 @@ async function rafraichirDemandes(silencieux) {
 /* =====================================================================
    CONTENU DU SITE : livrées et équipes (enregistré à chaque modification)
    ===================================================================== */
-async function enregistrer(message) {
+async function enregistrer(message, lien) {
   try {
     const j = await api('/contenu', { equipes: etat.contenu.equipes, livrees: etat.contenu.livrees });
-    etat.contenu = j.contenu; dessiner(); toast(message || 'Enregistré : le site est à jour.');
+    etat.contenu = j.contenu; dessiner(); toast(message || 'Enregistré : le site est à jour.', false, lien);
     return true;
   } catch (e) { toast(e.message, true); return false; }
+}
+// « Mettre à jour le site » : renvoie tout le contenu, puis vérifie ce que le site affiche vraiment
+async function publier(bouton) {
+  bouton.disabled = true; const libelle = bouton.textContent; bouton.textContent = 'Mise à jour…';
+  try {
+    const j = await api('/contenu', { equipes: etat.contenu.equipes, livrees: etat.contenu.livrees });
+    etat.contenu = j.contenu; dessiner();
+    const pub = await fetch('/api/aerocc/contenu', { cache: 'no-store' }).then(r => r.json());
+    const ne = (pub.equipes || []).length, nl = (pub.livrees || []).length;
+    toast(`Site à jour : ${ne} équipe${ne > 1 ? 's' : ''} et ${nl} livrée${nl > 1 ? 's' : ''} en ligne.`, false, '../livrees.html');
+  } catch (e) { toast(e.message, true); }
+  finally { bouton.disabled = false; bouton.textContent = libelle; }
 }
 // photo choisie → réduite dans le navigateur (plus rapide à envoyer) → envoyée au bot
 async function envoyerImage(fichier, logo) {
@@ -259,7 +273,7 @@ function formLivree(k) {
     if (!nouvelle.vedette) delete nouvelle.vedette;
     if (nouvelle.image) { delete nouvelle.motif; }
     if (k == null) etat.contenu.livrees.unshift(nouvelle); else etat.contenu.livrees[k] = nouvelle;
-    if (await enregistrer(k == null ? 'Livrée ajoutée : elle est en ligne.' : undefined)) fermerPanneau();
+    if (await enregistrer(k == null ? 'Livrée ajoutée, elle est en ligne.' : 'Livrée enregistrée.', `../livrees.html#equipe-${slugify(nouvelle.equipe)}`)) fermerPanneau();
   });
   zone.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
     if (!confirm(`Supprimer la livrée « ${l.nom} » du site ?`)) return;
@@ -272,7 +286,7 @@ function formLivree(k) {
 function vueEquipes() {
   const E = etat.contenu.equipes, L = etat.contenu.livrees;
   $('vue-equipes').innerHTML = `
-    <div class="a-barre"><p class="a-gris">Chaque livrée est rangée dans une équipe, avec son logo. Une équipe apparaît sur le site dès qu’elle a au moins une livrée.</p>
+    <div class="a-barre"><p class="a-gris">Chaque livrée est rangée dans une équipe, avec son logo. Tout ce que tu enregistres est en ligne tout de suite.</p>
       <button type="button" class="btn cta a-petit" data-action="nouvelle-equipe">+ Ajouter une équipe</button></div>
     ${E.length ? `<div class="a-liste">${E.map((e, k) => {
       const n = L.filter(l => l.equipe === e.nom).length;
@@ -330,7 +344,7 @@ function formEquipe(k) {
       if (e.nom !== nom) etat.contenu.livrees.forEach(l => { if (l.equipe === e.nom) l.equipe = nom; }); // renommage : ses livrées suivent
       etat.contenu.equipes[k] = nouvelle;
     }
-    if (await enregistrer(k == null ? 'Équipe ajoutée.' : undefined)) fermerPanneau();
+    if (await enregistrer(k == null ? 'Équipe ajoutée, elle est en ligne.' : 'Équipe enregistrée.', `../livrees.html#equipe-${slugify(nom)}`)) fermerPanneau();
   });
   zone.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
     if (!confirm(`Supprimer l’équipe « ${e.nom} » ?`)) return;

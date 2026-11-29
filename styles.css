@@ -158,6 +158,7 @@ html.zoom-ouvert{overflow:hidden}
 .equipes small{color:var(--gris);font-size:13px}
 /* galerie : une partie par équipe */
 .groupe-eq + .groupe-eq{margin-top:64px}
+.a-venir{margin:0;padding:28px;border:1px dashed #cfcfcf;color:var(--gris);text-align:center}
 .tete-eq{display:flex;align-items:center;gap:18px;padding-bottom:18px;margin-bottom:24px;border-bottom:1px solid var(--noir)}
 .tete-eq h2{font-size:clamp(24px,3vw,32px)}
 .tete-eq span:not(.logo-eq){color:var(--gris);font-size:14px}

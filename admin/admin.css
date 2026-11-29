@@ -101,6 +101,8 @@ input[type=color]{height:46px;padding:4px}
 /* message en bas d'écran */
 .a-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:900;max-width:min(520px,90vw);padding:14px 20px;background:var(--noir);color:#fff;font-size:14px;box-shadow:0 12px 30px rgba(0,0,0,.3);border-left:4px solid #1A7F4B}
 .a-toast.erreur{border-left-color:var(--rouge)}
+.a-toast a{color:#fff;margin-left:6px;white-space:nowrap;border-bottom:1px solid var(--rouge);text-decoration:none}
+.a-bonjour .a-actions{gap:16px}
 
 @media (max-width:640px){
   .a-titre{display:none}

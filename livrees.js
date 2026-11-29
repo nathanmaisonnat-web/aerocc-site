@@ -119,9 +119,10 @@ function habillage(e, livrees) {
   const photo = livrees.find(l => l.image);
   return ` fonce" style="--fond:${esc(e.fond)}${photo ? `;--photo:url('${esc(photo.image)}')` : ''}`;
 }
-// équipes qui ont au moins une livrée, dans l'ordre de la liste EQUIPES
+// toutes les équipes (même sans livrée encore), dans l'ordre de la liste EQUIPES
+const nbLivrees = l => (l.length ? `${l.length} livrée${l.length > 1 ? 's' : ''}` : 'Bientôt');
 function groupesParEquipe() {
-  const groupes = new Map();
+  const groupes = new Map(EQUIPES.map(e => [e.nom, { e, livrees: [] }]));
   for (const l of LIVREES) {
     const e = equipeDe(l);
     if (!groupes.has(e.nom)) groupes.set(e.nom, { e, livrees: [] });
@@ -249,15 +250,15 @@ function afficherContenu() {
   // équipes de l'accueil : logo + nom, vers leur partie de la galerie
   const bande = document.getElementById('equipes');
   if (bande) bande.innerHTML = groupesParEquipe().map(({ e, livrees }) =>
-    `<a class="eq${habillage(e, livrees)}" href="livrees.html#equipe-${slugify(e.nom)}">${logoEquipe(e, 'logo-eq')}<span><b>${esc(e.nom)}</b><small>${livrees.length} livrée${livrees.length > 1 ? 's' : ''}</small></span></a>`).join('');
+    `<a class="eq${habillage(e, livrees)}" href="livrees.html#equipe-${slugify(e.nom)}">${logoEquipe(e, 'logo-eq')}<span><b>${esc(e.nom)}</b><small>${nbLivrees(livrees)}</small></span></a>`).join('');
 
   // galerie : une partie par équipe + filtres avec logos
   const catalogue = document.getElementById('catalogue');
   if (catalogue) {
     const groupes = groupesParEquipe();
     catalogue.innerHTML = groupes.map(({ e, livrees }) => `<div class="groupe-eq" id="equipe-${slugify(e.nom)}" data-equipe="${slugify(e.nom)}">
-      <div class="tete-eq${habillage(e, livrees)}">${logoEquipe(e, 'logo-eq')}<div><h2>${esc(e.nom)}</h2><span>${livrees.length} livrée${livrees.length > 1 ? 's' : ''}</span>${e.texte ? `<p>${esc(e.texte)}</p>` : ''}${e.lien ? `<a class="lien-eq" href="${esc(e.lien)}" target="_blank" rel="noopener">Découvrir l'équipe →</a>` : ''}</div></div>
-      <div class="grille">${livrees.map(carteHTML).join('')}</div>
+      <div class="tete-eq${habillage(e, livrees)}">${logoEquipe(e, 'logo-eq')}<div><h2>${esc(e.nom)}</h2><span>${nbLivrees(livrees)}</span>${e.texte ? `<p>${esc(e.texte)}</p>` : ''}${e.lien ? `<a class="lien-eq" href="${esc(e.lien)}" target="_blank" rel="noopener">Découvrir l'équipe →</a>` : ''}</div></div>
+      ${livrees.length ? `<div class="grille">${livrees.map(carteHTML).join('')}</div>` : '<p class="a-venir">Ses livrées arrivent bientôt.</p>'}
     </div>`).join('');
     const filtres = document.getElementById('filtres');
     filtres.innerHTML = `<button type="button" aria-pressed="true" data-equipe="">Toutes les équipes</button>` +

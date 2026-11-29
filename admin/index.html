@@ -7,10 +7,10 @@
 <title>Panel — Aero CC Design</title>
 <link rel="icon" href="../images/favicon.png">
 <link rel="preload" href="../fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../styles.css?v=5">
-<link rel="stylesheet" href="admin.css?v=1">
-<script src="../livrees.js?v=4" defer></script>
-<script src="admin.js?v=1" defer></script>
+<link rel="stylesheet" href="../styles.css?v=6">
+<link rel="stylesheet" href="admin.css?v=2">
+<script src="../livrees.js?v=5" defer></script>
+<script src="admin.js?v=2" defer></script>
 </head>
 <body class="admin">
 <header>
@@ -38,7 +38,9 @@
   </section>
 
   <section id="ecran-panel" hidden>
-    <div class="a-bonjour"><h1>Salut <span id="nom-moi">Corentin</span></h1><a class="a-lien" href="../index.html" target="_blank" rel="noopener">Voir le site ↗</a></div>
+    <div class="a-bonjour"><h1>Salut <span id="nom-moi">Corentin</span></h1>
+      <div class="a-actions"><a class="a-lien" href="../index.html" target="_blank" rel="noopener">Voir le site ↗</a>
+      <button class="btn cta a-petit" type="button" id="publier">Mettre à jour le site</button></div></div>
     <nav class="a-onglets" role="tablist" aria-label="Sections du panel">
       <button type="button" role="tab" data-onglet="demandes" aria-selected="true">Demandes <span class="pastille" id="nb-nouvelles" hidden></span></button>
       <button type="button" role="tab" data-onglet="livrees" aria-selected="false">Livrées</button>
