@@ -250,7 +250,7 @@ function afficherContenu() {
   // équipes de l'accueil : logo + nom, vers leur partie de la galerie
   const bande = document.getElementById('equipes');
   if (bande) bande.innerHTML = groupesParEquipe().map(({ e, livrees }) =>
-    `<a class="eq${habillage(e, livrees)}" href="livrees.html#equipe-${slugify(e.nom)}">${logoEquipe(e, 'logo-eq')}<span><b>${esc(e.nom)}</b><small>${nbLivrees(livrees)}</small></span></a>`).join('');
+    `<a class="eq${habillage(e, livrees)}" href="livrees#equipe-${slugify(e.nom)}">${logoEquipe(e, 'logo-eq')}<span><b>${esc(e.nom)}</b><small>${nbLivrees(livrees)}</small></span></a>`).join('');
 
   // galerie : une partie par équipe + filtres avec logos
   const catalogue = document.getElementById('catalogue');

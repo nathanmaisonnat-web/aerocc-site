@@ -104,5 +104,10 @@ et la mise à jour automatique : chaque modification envoyée sur la branche `ma
 
 Après une modif de `styles.css` ou `livrees.js` : changer le numéro `?v=` dans les pages HTML pour forcer le rechargement.
 
+Adresses propres : `designedbyc.fr/livrees` (et non `/livrees.html`) ; les anciennes adresses en `.html` redirigent.
+Les liens entre les pages s'écrivent donc sans `.html` (`href="livrees"`, `href="./"` pour l'accueil).
+Les règles Nginx du site sont dans `deploy/nginx-regles.conf` : rechargées toutes seules après chaque mise à jour
+(si la configuration est valide). Seul `deploy/nginx-aerocc.conf` (le domaine) demande de relancer `setup.sh`.
+
 L'aperçu privé `https://endurance-driving-school.fr/apercu/corentin/` (onglet « 🎨 Mon site » de l'espace membres EDS)
 affiche ce même dossier `/var/www/aerocc`.

@@ -6,7 +6,6 @@ set -euo pipefail
 
 DOMAINE="${1:-}"
 EMAIL="${2:-}"
-PORT="${AEROCC_API_PORT:-3000}"   # port du bot EDS (WEB_PORT), qui reçoit les devis
 DIR="/var/www/aerocc"
 CONF="/etc/nginx/sites-available/aerocc"
 [ -n "$DOMAINE" ] || { echo "Usage : bash $DIR/deploy/setup.sh mondomaine.fr ton@email.fr"; exit 1; }
@@ -19,7 +18,7 @@ command -v certbot >/dev/null || apt-get install -y certbot python3-certbot-ngin
 
 echo "== 2/4 Configuration Nginx pour $DOMAINE"
 [ -f "$CONF" ] && cp "$CONF" "$CONF.bak"
-sed -e "s/__DOMAINE__/$DOMAINE/g" -e "s/__PORT__/$PORT/g" "$DIR/deploy/nginx-aerocc.conf" > "$CONF"
+sed -e "s/__DOMAINE__/$DOMAINE/g" "$DIR/deploy/nginx-aerocc.conf" > "$CONF"
 ln -sf "$CONF" /etc/nginx/sites-enabled/aerocc
 if ! nginx -t; then
   [ -f "$CONF.bak" ] && cp "$CONF.bak" "$CONF" || rm -f "$CONF" /etc/nginx/sites-enabled/aerocc
@@ -38,8 +37,10 @@ else
   certbot --nginx "${NOMS[@]}" --redirect --non-interactive --agree-tos --keep-until-expiring --register-unsafely-without-email
 fi
 
-echo "== 4/4 Mise à jour automatique depuis GitHub (toutes les 2 minutes)"
-echo "*/2 * * * * root git -C $DIR pull -q --ff-only" > /etc/cron.d/aerocc
+echo "== 4/4 Mise à jour automatique depuis GitHub (toutes les 2 minutes, Nginx rechargé si besoin)"
+cat > /etc/cron.d/aerocc <<CRON
+*/2 * * * * root cd $DIR && A=\$(git rev-parse HEAD) && git pull -q --ff-only && [ "\$A" != "\$(git rev-parse HEAD)" ] && nginx -t -q && systemctl reload nginx || true
+CRON
 chmod 644 /etc/cron.d/aerocc
 
 sleep 1

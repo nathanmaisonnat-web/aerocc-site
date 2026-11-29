@@ -182,7 +182,7 @@ async function publier(bouton) {
     etat.contenu = j.contenu; dessiner();
     const pub = await fetch('/api/aerocc/contenu', { cache: 'no-store' }).then(r => r.json());
     const ne = (pub.equipes || []).length, nl = (pub.livrees || []).length;
-    toast(`Site à jour : ${ne} équipe${ne > 1 ? 's' : ''} et ${nl} livrée${nl > 1 ? 's' : ''} en ligne.`, false, '../livrees.html');
+    toast(`Site à jour : ${ne} équipe${ne > 1 ? 's' : ''} et ${nl} livrée${nl > 1 ? 's' : ''} en ligne.`, false, '../livrees');
   } catch (e) { toast(e.message, true); }
   finally { bouton.disabled = false; bouton.textContent = libelle; }
 }
@@ -273,7 +273,7 @@ function formLivree(k) {
     if (!nouvelle.vedette) delete nouvelle.vedette;
     if (nouvelle.image) { delete nouvelle.motif; }
     if (k == null) etat.contenu.livrees.unshift(nouvelle); else etat.contenu.livrees[k] = nouvelle;
-    if (await enregistrer(k == null ? 'Livrée ajoutée, elle est en ligne.' : 'Livrée enregistrée.', `../livrees.html#equipe-${slugify(nouvelle.equipe)}`)) fermerPanneau();
+    if (await enregistrer(k == null ? 'Livrée ajoutée, elle est en ligne.' : 'Livrée enregistrée.', `../livrees#equipe-${slugify(nouvelle.equipe)}`)) fermerPanneau();
   });
   zone.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
     if (!confirm(`Supprimer la livrée « ${l.nom} » du site ?`)) return;
@@ -344,7 +344,7 @@ function formEquipe(k) {
       if (e.nom !== nom) etat.contenu.livrees.forEach(l => { if (l.equipe === e.nom) l.equipe = nom; }); // renommage : ses livrées suivent
       etat.contenu.equipes[k] = nouvelle;
     }
-    if (await enregistrer(k == null ? 'Équipe ajoutée, elle est en ligne.' : 'Équipe enregistrée.', `../livrees.html#equipe-${slugify(nom)}`)) fermerPanneau();
+    if (await enregistrer(k == null ? 'Équipe ajoutée, elle est en ligne.' : 'Équipe enregistrée.', `../livrees#equipe-${slugify(nom)}`)) fermerPanneau();
   });
   zone.querySelector('[data-action="supprimer"]')?.addEventListener('click', async () => {
     if (!confirm(`Supprimer l’équipe « ${e.nom} » ?`)) return;
