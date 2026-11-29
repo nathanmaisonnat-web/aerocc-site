@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel — Aero CC Design</title>
+<link rel="icon" href="../images/favicon.png">
+<link rel="preload" href="../fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../styles.css?v=4">
+<link rel="stylesheet" href="admin.css?v=1">
+<script src="../livrees.js?v=4" defer></script>
+<script src="admin.js?v=1" defer></script>
+</head>
+<body class="admin">
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="../index.html" title="Voir le site"><img src="../images/logo-rose.png" alt="Aero CC Design" width="900" height="298"></a>
+    <span class="a-titre">Panel</span>
+    <button class="btn contour a-petit" type="button" id="deconnexion" hidden>Déconnexion</button>
+  </div>
+</header>
+
+<main class="wrap a-main">
+  <p class="a-chargement" id="chargement">Chargement…</p>
+
+  <!-- connexion : code à 6 chiffres reçu en MP sur Discord -->
+  <section class="a-connexion" id="ecran-connexion" hidden>
+    <span class="tag">Panel Aero CC Design</span>
+    <h1>Connexion</h1>
+    <p>Pas de mot de passe : un code à 6 chiffres t'est envoyé en message privé sur Discord par le bot.</p>
+    <button class="btn cta" type="button" id="demander-code">Recevoir mon code sur Discord <span class="fleche" aria-hidden="true">→</span></button>
+    <form id="form-code" hidden>
+      <label>Code reçu en MP<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder="000000"></label>
+      <button class="btn" type="submit">Se connecter</button>
+    </form>
+    <p class="a-msg" id="msg-connexion" role="status"></p>
+  </section>
+
+  <section id="ecran-panel" hidden>
+    <div class="a-bonjour"><h1>Salut <span id="nom-moi">Corentin</span></h1><a class="a-lien" href="../index.html" target="_blank" rel="noopener">Voir le site ↗</a></div>
+    <nav class="a-onglets" role="tablist" aria-label="Sections du panel">
+      <button type="button" role="tab" data-onglet="demandes" aria-selected="true">Demandes <span class="pastille" id="nb-nouvelles" hidden></span></button>
+      <button type="button" role="tab" data-onglet="livrees" aria-selected="false">Livrées</button>
+      <button type="button" role="tab" data-onglet="equipes" aria-selected="false">Équipes</button>
+    </nav>
+    <div class="a-vue" id="vue-demandes"></div>
+    <div class="a-vue" id="vue-livrees" hidden></div>
+    <div class="a-vue" id="vue-equipes" hidden></div>
+  </section>
+</main>
+
+<!-- fenêtre de détail / formulaire -->
+<div class="a-panneau" id="panneau" hidden>
+  <div class="a-boite" role="dialog" aria-modal="true" aria-labelledby="panneau-titre">
+    <button class="a-fermer" type="button" aria-label="Fermer">×</button>
+    <div id="panneau-contenu"></div>
+  </div>
+</div>
+<div class="a-toast" id="toast" role="status" hidden></div>
+</body>
+</html>

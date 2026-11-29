@@ -7,6 +7,7 @@ const DISCORD_INVITE = '';
 // Adresses servies par le bot : ne pas changer.
 const API_COMMANDE = '/api/aerocc/commande';
 const API_INFOS = '/api/aerocc/infos';
+const API_CONTENU = '/api/aerocc/contenu'; // équipes et livrées gérées depuis le panel /admin/
 
 /* =====================================================================
    TARIFS : prix PAR VOITURE selon le nombre de voitures de la commande.
@@ -48,6 +49,8 @@ const EQUIPES = [
 
 /* =====================================================================
    RÉALISATIONS (livrées Le Mans Ultimate faites sur commande)
+   ⚠️ Contenu de secours : dès que Corentin enregistre quelque chose dans son panel (/admin/),
+      le site affiche le contenu du panel à la place de ces deux listes.
    - equipe  : nom d'une équipe de la liste EQUIPES
    - image   : capture 16:9 de la livrée (ex. "images/livrees/rosso-corsa.jpg"), agrandie au clic.
                Si vide, un visuel de démonstration est dessiné.
@@ -130,12 +133,13 @@ function groupesParEquipe() {
 
 function carteHTML(l) {
   const e = equipeDe(l);
-  const visuel = l.image ? `<button type="button" class="zoom-btn" data-zoom="${esc(l.image)}" data-titre="${esc(l.nom)} · ${esc(e.nom)} · ${esc(l.voiture)}${l.numero != null ? ' #' + esc(l.numero) : ''}" aria-label="Agrandir la livrée ${esc(l.nom)}"></button><img src="${esc(l.image)}" alt="Livrée ${esc(l.nom)}" loading="lazy">` : voitureSVG(l);
+  const visuel = l.image ? `<button type="button" class="zoom-btn" data-zoom="${esc(l.image)}" data-titre="${esc([l.nom, e.nom, l.voiture, l.numero != null && l.numero !== '' ? '#' + l.numero : ''].filter(Boolean).join(' · '))}" data-desc="${esc(l.description || '')}" aria-label="Agrandir la livrée ${esc(l.nom)}"></button><img src="${esc(l.image)}" alt="Livrée ${esc(l.nom)}" loading="lazy">` : voitureSVG(l);
   return `<article class="carte${l.image ? ' photo' : ''}">
     <div class="visuel">${logoEquipe(e, 'badge-eq')}${visuel}</div>
     <div class="infos">
       <h3>${esc(l.nom)}</h3>
-      <span class="voiture">${esc(e.nom)} · ${esc(l.voiture)}${l.numero != null ? ' · #' + esc(l.numero) : ''}</span>
+      <span class="voiture">${[e.nom, l.voiture, l.numero != null && l.numero !== '' ? '#' + l.numero : ''].filter(Boolean).map(esc).join(' · ')}</span>
+      ${l.description ? `<p class="desc">${esc(l.description)}</p>` : ''}
     </div>
   </article>`;
 }
@@ -201,10 +205,10 @@ function dessinerDevis(devis) {
 }
 
 /* ---------- Visionneuse : une livrée en grand ---------- */
-function zoom(src, titre, retour) {
+function zoom(src, titre, retour, desc) {
   const v = document.createElement('div');
   v.className = 'zoom'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', titre);
-  v.innerHTML = `<figure><img src="${esc(src)}" alt="Livrée ${esc(titre)}"><figcaption>${esc(titre)}</figcaption></figure><button type="button" class="zoom-fermer" aria-label="Fermer">×</button>`;
+  v.innerHTML = `<figure><img src="${esc(src)}" alt="Livrée ${esc(titre)}"><figcaption>${esc(titre)}${desc ? `<span>${esc(desc)}</span>` : ''}</figcaption></figure><button type="button" class="zoom-fermer" aria-label="Fermer">×</button>`;
   const fermer = () => { v.remove(); document.documentElement.classList.remove('zoom-ouvert'); removeEventListener('keydown', touche); retour?.focus(); };
   const touche = e => { if (e.key === 'Escape') fermer(); };
   v.addEventListener('click', e => { if (e.target === v || e.target.closest('.zoom-fermer')) fermer(); });
@@ -212,7 +216,7 @@ function zoom(src, titre, retour) {
   document.body.appendChild(v); document.documentElement.classList.add('zoom-ouvert');
   v.querySelector('.zoom-fermer').focus();
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-zoom]'); if (b) zoom(b.dataset.zoom, b.dataset.titre, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-zoom]'); if (b) zoom(b.dataset.zoom, b.dataset.titre, b, b.dataset.desc); });
 
 /* ---------- Liens « Rejoindre le Discord » ---------- */
 let invite = DISCORD_INVITE;
@@ -223,33 +227,24 @@ function liensDiscord() {
   });
 }
 
-/* ---------- Mise en place sur chaque page ---------- */
-document.addEventListener('DOMContentLoaded', () => {
-  intro();
-
-  // menu mobile
-  const burger = document.querySelector('.burger'), menu = document.querySelector('.menu');
-  if (burger) burger.addEventListener('click', () => {
-    const ouvert = menu.classList.toggle('ouvert');
-    burger.setAttribute('aria-expanded', ouvert);
-  });
-
-  // année du pied de page
-  document.querySelectorAll('.annee').forEach(e => e.textContent = new Date().getFullYear());
-
-  // liens Discord (masqués tant qu'aucun lien d'invitation n'est connu)
-  liensDiscord();
-  if (!invite && document.querySelector('[data-discord]')) {
-    fetch(API_INFOS).then(r => (r.ok ? r.json() : {})).then(j => { if (j.invite) { invite = j.invite; liensDiscord(); } }).catch(() => {});
-  }
-
+/* ---------- Contenu géré depuis le panel /admin/ (sinon les listes ci-dessus) ---------- */
+async function chargerContenu() {
+  if (!document.querySelector('#hero-car, #vedettes, #equipes, #catalogue')) return;
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
+    const j = await fetch(API_CONTENU, { signal: ctl.signal }).then(r => (r.ok ? r.json() : {}));
+    clearTimeout(t);
+    if (Array.isArray(j.equipes) && Array.isArray(j.livrees)) { EQUIPES.splice(0, EQUIPES.length, ...j.equipes); LIVREES.splice(0, LIVREES.length, ...j.livrees); }
+  } catch {}
+}
+function afficherContenu() {
   // visuel de l'accueil
   const hero = document.getElementById('hero-car');
-  if (hero) hero.innerHTML = LIVREES[0].image ? `<img src="${esc(LIVREES[0].image)}" alt="">` : voitureSVG(LIVREES[0]);
+  if (hero && LIVREES[0]) hero.innerHTML = LIVREES[0].image ? `<img src="${esc(LIVREES[0].image)}" alt="">` : voitureSVG(LIVREES[0]);
 
   // sélection de l'accueil
   const vedettes = document.getElementById('vedettes');
-  if (vedettes) vedettes.innerHTML = LIVREES.filter(l => l.vedette).slice(0, 3).map(carteHTML).join('');
+  if (vedettes) vedettes.innerHTML = (LIVREES.some(l => l.vedette) ? LIVREES.filter(l => l.vedette) : LIVREES).slice(0, 3).map(carteHTML).join('');
 
   // équipes de l'accueil : logo + nom, vers leur partie de la galerie
   const bande = document.getElementById('equipes');
@@ -276,6 +271,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const depuisAdresse = () => { if (location.hash.startsWith('#equipe-')) choisir(location.hash.slice(8)); };
     depuisAdresse(); addEventListener('hashchange', depuisAdresse);
   }
+}
+
+/* ---------- Mise en place sur chaque page ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  intro();
+
+  // menu mobile
+  const burger = document.querySelector('.burger'), menu = document.querySelector('.menu');
+  if (burger) burger.addEventListener('click', () => {
+    const ouvert = menu.classList.toggle('ouvert');
+    burger.setAttribute('aria-expanded', ouvert);
+  });
+
+  // année du pied de page
+  document.querySelectorAll('.annee').forEach(e => e.textContent = new Date().getFullYear());
+
+  // liens Discord (masqués tant qu'aucun lien d'invitation n'est connu)
+  liensDiscord();
+  if (!invite && document.querySelector('[data-discord]')) {
+    fetch(API_INFOS).then(r => (r.ok ? r.json() : {})).then(j => { if (j.invite) { invite = j.invite; liensDiscord(); } }).catch(() => {});
+  }
+
+  chargerContenu().then(afficherContenu);
 
   // tarifs de l'accueil
   const tarifs = document.getElementById('tarifs');

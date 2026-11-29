@@ -19,7 +19,18 @@ Corentin ne vend pas de livrées toutes faites : il travaille **uniquement sur c
 | `deploy/` | Nginx et script d'installation sur le serveur |
 | `images/` | Logos (`logo-rose.png`, `logo-blanc.png`, `favicon.png`), calques du logo animé (`intro-*.png`), logos d'équipes (`equipes/`) |
 
-## Ajouter une équipe
+## Panel de Corentin : https://designedbyc.fr/admin/
+
+- **Connexion** : « Recevoir mon code sur Discord » → le bot envoie un code à 6 chiffres en MP à Corentin (valable 10 min), session de 30 jours.
+- **Demandes** : toutes les demandes de devis du site (voitures, estimation, idée), statut, note perso,
+  réponse envoyée dans son ticket Discord ou par e-mail (ouvre sa messagerie avec le message prêt).
+- **Livrées** : ajouter / modifier / supprimer, photo (réduite automatiquement), description, ordre, ★ pour l'accueil.
+- **Équipes** : nom, logo, fond derrière un logo clair, présentation, lien.
+
+Le contenu enregistré dans le panel remplace les listes `EQUIPES` et `LIVREES` de `livrees.js` (qui restent comme contenu de secours).
+Il est gardé par le bot EDS sur le serveur (`aerocc-contenu.json` et `aerocc-images/`, à sauvegarder), pas sur GitHub.
+
+## Ajouter une équipe (sans le panel)
 
 Dans la liste `EQUIPES` en haut de `livrees.js` :
 
@@ -33,7 +44,7 @@ Dans la liste `EQUIPES` en haut de `livrees.js` :
 
 Exemple réel : l'équipe EDS (`images/equipes/eds.png`) et sa livrée #95 (`images/livrees/eds-95.jpg`).
 
-## Ajouter une réalisation
+## Ajouter une réalisation (sans le panel)
 
 Dans la liste `LIVREES` de `livrees.js` :
 

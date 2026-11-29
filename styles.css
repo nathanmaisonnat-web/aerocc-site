@@ -103,12 +103,14 @@ html.zoom-ouvert{overflow:hidden}
 .zoom figure{margin:0;max-width:min(1600px,92vw);cursor:default}
 .zoom img{width:100%;height:auto;max-height:82vh;object-fit:contain;box-shadow:0 30px 70px rgba(0,0,0,.55)}
 .zoom figcaption{margin-top:14px;color:#d6d6d6;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.zoom figcaption span{display:block;margin-top:8px;max-width:70ch;color:#bdbdbd;font-size:15px;letter-spacing:0;text-transform:none}
 .zoom-fermer{position:absolute;top:12px;right:20px;background:none;border:0;color:#fff;font:var(--xlight) 46px/1 var(--police);cursor:pointer}
 .zoom-fermer:hover{color:var(--rouge)}
 @keyframes zoom-fondu{from{opacity:0}to{opacity:1}}
 .carte .infos{padding:18px 18px 20px;display:flex;flex-direction:column;gap:4px;flex:1}
 .carte h3{font-size:17px;font-weight:var(--light);text-transform:uppercase;letter-spacing:.06em}
 .carte .voiture{color:var(--gris);font-size:14px}
+.carte .desc{margin:6px 0 0;color:var(--gris);font-size:14px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 
 /* ---------- équipes : logo ou initiales ---------- */
 .logo-eq,.badge-eq,.mini{display:inline-grid;place-items:center;flex:none;overflow:hidden;background:#fff;line-height:1}
