@@ -11,6 +11,7 @@ Corentin ne vend pas de livrées toutes faites : il travaille **uniquement sur c
 | `index.html` | Accueil : accroche, dernières livrées, équipes, tarifs, « comment commander » |
 | `livrees.html` | Galerie des réalisations, rangée et filtrable par équipe |
 | `a-propos.html` | Présentation de Corentin + étapes |
+| `partenaires.html` | Partenaires (144 Studio, logo dans `images/partenaires/`) |
 | `contact.html` | Devis (plusieurs voitures + estimation) → code de ticket, liens, FAQ |
 | `livrees.js` | **Les équipes et les réalisations**, le logo animé d'entrée, le formulaire |
 | `styles.css` | Styles communs (Montserrat Light 300 et ExtraLight 200 ; titre de l'accueil en 800, boutons de commande en 700) |
