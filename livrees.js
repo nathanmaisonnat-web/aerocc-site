@@ -1,0 +1,348 @@
+/* =====================================================================
+   RÉGLAGES
+   ===================================================================== */
+// Lien d'invitation du serveur Discord où le bot ouvre les tickets (ex. https://discord.gg/abcd).
+// Vide = le lien est demandé au bot (réglage AEROCC_INVITE) ; s'il n'en a pas, les boutons Discord sont masqués.
+const DISCORD_INVITE = '';
+// Adresses servies par le bot : ne pas changer.
+const API_COMMANDE = '/api/aerocc/commande';
+const API_INFOS = '/api/aerocc/infos';
+
+/* =====================================================================
+   TARIFS : prix PAR VOITURE selon le nombre de voitures de la commande.
+   ⚠️ Si tu les changes, change aussi ACC_TARIFS dans bot.js (le bot recalcule le prix pour Corentin).
+   ===================================================================== */
+const TARIFS = [
+  { de: 1, a: 5, prix: 30 },
+  { de: 6, a: 9, prix: 27 },
+  { de: 10, prix: 25, pack: true }, // 10 voitures ou +
+];
+
+/* Voitures proposées dans le devis (Le Mans Ultimate), par catégorie */
+const VOITURES_LMU = {
+  Hypercar: ['Alpine A424', 'Aston Martin Valkyrie', 'BMW M Hybrid V8', 'Cadillac V-Series.R', 'Ferrari 499P', 'Glickenhaus 007', 'Isotta Fraschini Tipo6', 'Lamborghini SC63', 'Peugeot 9X8', 'Porsche 963', 'Toyota GR010', 'Vanwall 680'],
+  LMP2: ['Oreca 07'],
+  LMP3: ['Duqueine D09', 'Ginetta G61', 'Ligier JS P325'],
+  LMGT3: ['Aston Martin Vantage GT3', 'BMW M4 GT3', 'Corvette Z06 GT3.R', 'Ferrari 296 GT3', 'Ford Mustang GT3', 'Lamborghini Huracán GT3', 'Lexus RC F GT3', 'McLaren 720S GT3', 'Mercedes-AMG GT3', 'Porsche 911 GT3 R'],
+  GTE: ['Corvette C8.R', 'Ferrari 488 GTE', 'Porsche 911 RSR'],
+};
+
+/* =====================================================================
+   ÉQUIPES (écuries ou pilotes pour qui Corentin a dessiné une livrée)
+   - nom     : nom affiché (doit être écrit pareil dans LIVREES ci-dessous)
+   - logo    : logo de l'équipe, PNG transparent conseillé (ex. "images/equipes/nova.png").
+               Sans logo, les initiales sont affichées sur un carré de la couleur choisie.
+   - couleur : couleur du carré d'initiales (facultatif)
+   - fond    : couleur derrière le logo (pour un logo blanc par exemple ; facultatif, blanc par défaut)
+   - texte   : quelques mots de présentation, affichés en tête de sa partie dans la galerie (facultatif)
+   - lien    : site, Discord ou Instagram de l'équipe (facultatif)
+   ===================================================================== */
+const EQUIPES = [
+  { nom: 'EDS', logo: 'images/equipes/eds.png', fond: '#0E1A4F',
+    texte: "Endurance Driving School, l'équipe française Le Mans Ultimate dont Aero CC Design est partenaire. Bleu, blanc, rouge, et le #95 en Hypercar.",
+    lien: 'https://endurance-driving-school.fr' },
+  { nom: 'Écurie Alpha', logo: '', couleur: '#FF1F49' },
+  { nom: 'Nova Racing',  logo: '', couleur: '#111111' },
+  { nom: 'Team Volt',    logo: '', couleur: '#1F4FD8' },
+];
+
+/* =====================================================================
+   RÉALISATIONS (livrées Le Mans Ultimate faites sur commande)
+   - equipe  : nom d'une équipe de la liste EQUIPES
+   - image   : capture 16:9 de la livrée (ex. "images/livrees/rosso-corsa.jpg"), agrandie au clic.
+               Si vide, un visuel de démonstration est dessiné.
+               La première livrée de la liste est aussi l'image du haut de l'accueil.
+   - vedette : true pour l'afficher sur l'accueil (3 max)
+   - motif   : "bande" | "diagonale" | "split" | "eclat" (visuel de démonstration)
+   ===================================================================== */
+const LIVREES = [
+  { nom: 'EDS Endurance', voiture: 'Hypercar', equipe: 'EDS', numero: 95, image: 'images/livrees/eds-95.jpg', vedette: true },
+  { nom: 'Rosso Corsa',   voiture: 'Ferrari 499P',         equipe: 'Écurie Alpha', numero: 7,  base: '#FF1F49', accent: '#111111', accent2: '#FFFFFF', motif: 'diagonale', vedette: true },
+  { nom: 'Black Edition', voiture: 'BMW M4 LMGT3',         equipe: 'Nova Racing',  numero: 23, base: '#111111', accent: '#FF1F49', accent2: '#FFFFFF', motif: 'bande',     vedette: true },
+  { nom: 'Blanc Mans',    voiture: 'Oreca 07',             equipe: 'Team Volt',    numero: 38, base: '#FFFFFF', accent: '#FF1F49', accent2: '#111111', motif: 'split',     vedette: true },
+  { nom: 'Volt',          voiture: 'Porsche 963',          equipe: 'Team Volt',    numero: 91, base: '#F2F2F2', accent: '#111111', accent2: '#FF1F49', motif: 'eclat' },
+  { nom: 'Nocturne',      voiture: 'Alpine A424',          equipe: 'Écurie Alpha', numero: 50, base: '#111111', accent: '#FFFFFF', accent2: '#FF1F49', motif: 'diagonale' },
+  { nom: 'Azur',          voiture: 'Ligier JS P325',       equipe: 'Team Volt',    numero: 14, base: '#1F4FD8', accent: '#FFFFFF', accent2: '#FF1F49', motif: 'split' },
+  { nom: 'Solar',         voiture: 'Aston Martin Vantage', equipe: 'Nova Racing',  numero: 5,  base: '#FFC21A', accent: '#111111', accent2: '#FFFFFF', motif: 'bande' },
+  { nom: 'Ligne Rouge',   voiture: 'Corvette Z06 LMGT3.R', equipe: 'Écurie Alpha', numero: 63, base: '#FFFFFF', accent: '#111111', accent2: '#FF1F49', motif: 'eclat' },
+];
+
+/* ---------- Visuel de démonstration : voiture de course vue de profil ---------- */
+let svgId = 0;
+function voitureSVG(l) {
+  const id = 'c' + (++svgId);
+  const motifs = {
+    bande: `<rect x="0" y="66" width="400" height="11" fill="${l.accent}"/><rect x="0" y="80" width="400" height="4" fill="${l.accent2}"/>`,
+    diagonale: `<path d="M150 0h70L160 130H90z" fill="${l.accent}"/><path d="M232 0h14l-60 130h-14z" fill="${l.accent2}"/><path d="M330 0h80v130H270z" fill="${l.accent}"/>`,
+    split: `<path d="M236 0h164v130H196z" fill="${l.accent}"/><path d="M226 0h8l-40 130h-8z" fill="${l.accent2}"/>`,
+    eclat: `<path d="M60 96l40-34h26l-40 34z" fill="${l.accent2}"/><path d="M120 96l40-34h26l-40 34z" fill="${l.accent}"/><path d="M180 96l40-34h26l-40 34z" fill="${l.accent}" opacity=".7"/><path d="M290 30h110v100H250z" fill="${l.accent}"/>`,
+  };
+  const numFond = l.base.toUpperCase() === '#FFFFFF' || l.base.toUpperCase() === '#F2F2F2' ? '#111111' : '#FFFFFF';
+  const numTexte = numFond === '#FFFFFF' ? '#111111' : '#FFFFFF';
+  return `<svg viewBox="0 20 400 108" role="img" aria-label="Livrée ${l.nom}">
+  <defs><clipPath id="${id}"><path d="M14 96C14 88 22 82 40 78L96 70C112 62 128 60 146 62L178 64C194 46 214 36 244 36C270 36 288 44 300 56L344 62C356 58 366 60 372 64L386 70L388 96Z"/></clipPath></defs>
+  <ellipse cx="200" cy="120" rx="190" ry="5" fill="#000" opacity=".12"/>
+  <path d="M352 34L396 29V37L352 41Z" fill="#111"/><path d="M370 40L376 64H382L378 40Z" fill="#111"/>
+  <g clip-path="url(#${id})">
+    <rect x="0" y="0" width="400" height="130" fill="${l.base}"/>
+    ${motifs[l.motif] || ''}
+    <rect x="0" y="90" width="400" height="8" fill="#111"/>
+    <path d="M14 96C14 88 22 82 40 78L96 70C112 62 128 60 146 62L178 64C194 46 214 36 244 36C270 36 288 44 300 56L344 62" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2"/>
+  </g>
+  <path d="M198 60C208 48 222 42 242 42C258 42 268 47 276 55L272 60Z" fill="#161616"/>
+  <path d="M214 50C222 45 232 44 242 44L236 52Z" fill="#fff" opacity=".25"/>
+  <rect x="208" y="65" width="34" height="21" rx="4" fill="${numFond}"/>
+  <text x="225" y="81" text-anchor="middle" font-family="Montserrat,Helvetica Neue,Arial,sans-serif" font-weight="300" font-size="15" fill="${numTexte}">${l.numero}</text>
+  <rect x="8" y="94" width="62" height="4" fill="#111"/>
+  <circle cx="122" cy="96" r="25" fill="#0c0c0c"/><circle cx="330" cy="96" r="25" fill="#0c0c0c"/>
+  <circle cx="122" cy="96" r="21" fill="#1c1c1c"/><circle cx="122" cy="96" r="13" fill="#4a4a4a"/><circle cx="122" cy="96" r="4" fill="${l.accent2 === '#FFFFFF' ? '#FF1F49' : l.accent2}"/>
+  <circle cx="330" cy="96" r="21" fill="#1c1c1c"/><circle cx="330" cy="96" r="13" fill="#4a4a4a"/><circle cx="330" cy="96" r="4" fill="${l.accent2 === '#FFFFFF' ? '#FF1F49' : l.accent2}"/>
+</svg>`;
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slugify = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'equipe';
+
+/* ---------- Équipes : logo ou initiales ---------- */
+const equipeDe = l => EQUIPES.find(e => e.nom === l.equipe) || { nom: l.equipe || 'Autres', logo: '' };
+const initiales = nom => String(nom).split(/\s+/).filter(Boolean).slice(0, 2).map(m => m[0]).join('').toUpperCase();
+function logoEquipe(e, cls) {
+  if (e.logo) return `<span class="${cls} a-logo${e.fond ? ' sur-fond' : ''}"${e.fond ? ` style="--fond:${esc(e.fond)}"` : ''}><img src="${esc(e.logo)}" alt="${esc(e.nom)}" loading="lazy"></span>`;
+  return `<span class="${cls} initiales" style="--c:${esc(e.couleur || '#111111')}" aria-hidden="true">${esc(initiales(e.nom))}</span>`;
+}
+// équipe avec un logo clair (réglage « fond ») : carte et bandeau entièrement à ses couleurs, avec la photo d'une de ses livrées
+function habillage(e, livrees) {
+  if (!e.fond) return '';
+  const photo = livrees.find(l => l.image);
+  return ` fonce" style="--fond:${esc(e.fond)}${photo ? `;--photo:url('${esc(photo.image)}')` : ''}`;
+}
+// équipes qui ont au moins une livrée, dans l'ordre de la liste EQUIPES
+function groupesParEquipe() {
+  const groupes = new Map();
+  for (const l of LIVREES) {
+    const e = equipeDe(l);
+    if (!groupes.has(e.nom)) groupes.set(e.nom, { e, livrees: [] });
+    groupes.get(e.nom).livrees.push(l);
+  }
+  const ordre = nom => { const k = EQUIPES.findIndex(e => e.nom === nom); return k < 0 ? 999 : k; };
+  return [...groupes.values()].sort((a, b) => ordre(a.e.nom) - ordre(b.e.nom));
+}
+
+function carteHTML(l) {
+  const e = equipeDe(l);
+  const visuel = l.image ? `<button type="button" class="zoom-btn" data-zoom="${esc(l.image)}" data-titre="${esc(l.nom)} · ${esc(e.nom)} · ${esc(l.voiture)}${l.numero != null ? ' #' + esc(l.numero) : ''}" aria-label="Agrandir la livrée ${esc(l.nom)}"></button><img src="${esc(l.image)}" alt="Livrée ${esc(l.nom)}" loading="lazy">` : voitureSVG(l);
+  return `<article class="carte${l.image ? ' photo' : ''}">
+    <div class="visuel">${logoEquipe(e, 'badge-eq')}${visuel}</div>
+    <div class="infos">
+      <h3>${esc(l.nom)}</h3>
+      <span class="voiture">${esc(e.nom)} · ${esc(l.voiture)}${l.numero != null ? ' · #' + esc(l.numero) : ''}</span>
+    </div>
+  </article>`;
+}
+
+/* ---------- Logo animé à l'entrée sur le site (une fois par visite) ---------- */
+function intro() {
+  const html = document.documentElement;
+  if (!html.classList.contains('intro')) return;
+  try { sessionStorage.setItem('aerocc-intro', '1'); } catch {}
+  const ecran = document.createElement('div');
+  ecran.className = 'intro-ecran';
+  ecran.setAttribute('aria-hidden', 'true');
+  ecran.innerHTML = '<div class="intro-logo"><img class="i-c" src="images/intro-c.png" alt=""><img class="i-ligne" src="images/intro-ligne.png" alt=""><img class="i-texte" src="images/intro-texte.png" alt=""></div>';
+  document.body.appendChild(ecran);
+  html.classList.replace('intro', 'intro-active');
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let fini = false;
+  const fin = () => {
+    if (fini) return; fini = true;
+    ecran.classList.add('sortie');
+    setTimeout(() => { ecran.remove(); html.classList.remove('intro-active'); }, calme ? 400 : 750);
+  };
+  // on attend les images (1,5 s au plus) pour que l'animation parte complète
+  const pret = Promise.all([...ecran.querySelectorAll('img')].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {})));
+  Promise.race([pret, new Promise(r => setTimeout(r, 1500))]).then(() => {
+    ecran.classList.add('go');
+    setTimeout(fin, calme ? 900 : 2000);
+  });
+  ecran.addEventListener('click', fin);
+  addEventListener('keydown', fin, { once: true });
+  setTimeout(fin, 4500); // sécurité
+}
+
+/* ---------- Tarifs ---------- */
+const tarifPour = n => TARIFS.find(t => n >= t.de && (t.a == null || n <= t.a)) || TARIFS[0];
+const euros = n => `${n.toLocaleString('fr-FR')}&nbsp;€`;
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const libelleTarif = t => (t.a == null ? `${t.de} voitures ou +` : t.de === t.a ? pluriel(t.de, 'voiture') : `${t.de} à ${t.a} voitures`);
+
+/* ---------- Devis : plusieurs voitures (onglets par catégorie, + / −) et récapitulatif ---------- */
+const choix = new Map(); // voiture → nombre (dans l'ordre où elles ont été ajoutées)
+let ongletActif = Object.keys(VOITURES_LMU)[0];
+const totalVoitures = () => [...choix.values()].reduce((a, b) => a + b, 0);
+const classeDe = nom => Object.keys(VOITURES_LMU).find(c => VOITURES_LMU[c].includes(nom)) || '';
+function dessinerDevis(devis) {
+  const n = totalVoitures(), t = tarifPour(Math.max(n, 1)), suivant = TARIFS.find(x => x.de > n && n > 0);
+  devis.querySelector('.v-onglets').innerHTML = Object.keys(VOITURES_LMU).map(c => {
+    const k = VOITURES_LMU[c].reduce((a, v) => a + (choix.get(v) || 0), 0);
+    return `<button type="button" role="tab" data-classe="${esc(c)}" aria-selected="${c === ongletActif}">${esc(c)}${k ? `<span class="pastille">${k}</span>` : ''}</button>`;
+  }).join('');
+  devis.querySelector('.v-lignes').innerHTML = VOITURES_LMU[ongletActif].map(nom => {
+    const q = choix.get(nom) || 0;
+    return `<div class="v-ligne${q ? ' choisi' : ''}" data-nom="${esc(nom)}">
+      <button type="button" class="v-nom" data-d="1" aria-label="Ajouter une ${esc(nom)}">${esc(nom)}</button>
+      <span class="v-qte"><button type="button" data-d="-1" aria-label="Une ${esc(nom)} de moins"${q ? '' : ' disabled'}>−</button><output aria-label="Nombre de ${esc(nom)}">${q}</output><button type="button" data-d="1" aria-label="Une ${esc(nom)} de plus">+</button></span>
+    </div>`;
+  }).join('');
+  devis.querySelector('.v-resume').innerHTML =
+    `<div class="v-panier">${n ? [...choix].map(([nom, q]) => `<span class="v-puce">${q > 1 ? `<b>${q} ×</b> ` : ''}${esc(nom)}<button type="button" data-retirer="${esc(nom)}" aria-label="Retirer ${esc(nom)}">×</button></span>`).join('') : '<span class="vide">Aucune voiture pour l\'instant : choisissez une catégorie, puis ajoutez vos voitures avec +.</span>'}</div>
+    <div class="paliers">${TARIFS.map(x => `<div class="palier${n && x === t ? ' actif' : ''}"><span>${libelleTarif(x)}</span><b>${euros(x.prix)}</b><small>par voiture</small></div>`).join('')}</div>
+    <div class="v-total"><span>${n ? `${pluriel(n, 'voiture')} × ${euros(t.prix)}` : 'Total estimé'}</span><b>${euros(n * t.prix)}</b></div>
+    ${suivant ? `<p class="v-astuce">Plus que ${pluriel(suivant.de - n, 'voiture')} pour passer à ${euros(suivant.prix)} par voiture.</p>` : ''}`;
+}
+
+/* ---------- Visionneuse : une livrée en grand ---------- */
+function zoom(src, titre, retour) {
+  const v = document.createElement('div');
+  v.className = 'zoom'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', titre);
+  v.innerHTML = `<figure><img src="${esc(src)}" alt="Livrée ${esc(titre)}"><figcaption>${esc(titre)}</figcaption></figure><button type="button" class="zoom-fermer" aria-label="Fermer">×</button>`;
+  const fermer = () => { v.remove(); document.documentElement.classList.remove('zoom-ouvert'); removeEventListener('keydown', touche); retour?.focus(); };
+  const touche = e => { if (e.key === 'Escape') fermer(); };
+  v.addEventListener('click', e => { if (e.target === v || e.target.closest('.zoom-fermer')) fermer(); });
+  addEventListener('keydown', touche);
+  document.body.appendChild(v); document.documentElement.classList.add('zoom-ouvert');
+  v.querySelector('.zoom-fermer').focus();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-zoom]'); if (b) zoom(b.dataset.zoom, b.dataset.titre, b); });
+
+/* ---------- Liens « Rejoindre le Discord » ---------- */
+let invite = DISCORD_INVITE;
+function liensDiscord() {
+  document.querySelectorAll('[data-discord]').forEach(a => {
+    a.hidden = !invite;
+    if (invite) { a.href = invite; a.target = '_blank'; a.rel = 'noopener'; }
+  });
+}
+
+/* ---------- Mise en place sur chaque page ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  intro();
+
+  // menu mobile
+  const burger = document.querySelector('.burger'), menu = document.querySelector('.menu');
+  if (burger) burger.addEventListener('click', () => {
+    const ouvert = menu.classList.toggle('ouvert');
+    burger.setAttribute('aria-expanded', ouvert);
+  });
+
+  // année du pied de page
+  document.querySelectorAll('.annee').forEach(e => e.textContent = new Date().getFullYear());
+
+  // liens Discord (masqués tant qu'aucun lien d'invitation n'est connu)
+  liensDiscord();
+  if (!invite && document.querySelector('[data-discord]')) {
+    fetch(API_INFOS).then(r => (r.ok ? r.json() : {})).then(j => { if (j.invite) { invite = j.invite; liensDiscord(); } }).catch(() => {});
+  }
+
+  // visuel de l'accueil
+  const hero = document.getElementById('hero-car');
+  if (hero) hero.innerHTML = LIVREES[0].image ? `<img src="${esc(LIVREES[0].image)}" alt="">` : voitureSVG(LIVREES[0]);
+
+  // sélection de l'accueil
+  const vedettes = document.getElementById('vedettes');
+  if (vedettes) vedettes.innerHTML = LIVREES.filter(l => l.vedette).slice(0, 3).map(carteHTML).join('');
+
+  // équipes de l'accueil : logo + nom, vers leur partie de la galerie
+  const bande = document.getElementById('equipes');
+  if (bande) bande.innerHTML = groupesParEquipe().map(({ e, livrees }) =>
+    `<a class="eq${habillage(e, livrees)}" href="livrees.html#equipe-${slugify(e.nom)}">${logoEquipe(e, 'logo-eq')}<span><b>${esc(e.nom)}</b><small>${livrees.length} livrée${livrees.length > 1 ? 's' : ''}</small></span></a>`).join('');
+
+  // galerie : une partie par équipe + filtres avec logos
+  const catalogue = document.getElementById('catalogue');
+  if (catalogue) {
+    const groupes = groupesParEquipe();
+    catalogue.innerHTML = groupes.map(({ e, livrees }) => `<div class="groupe-eq" id="equipe-${slugify(e.nom)}" data-equipe="${slugify(e.nom)}">
+      <div class="tete-eq${habillage(e, livrees)}">${logoEquipe(e, 'logo-eq')}<div><h2>${esc(e.nom)}</h2><span>${livrees.length} livrée${livrees.length > 1 ? 's' : ''}</span>${e.texte ? `<p>${esc(e.texte)}</p>` : ''}${e.lien ? `<a class="lien-eq" href="${esc(e.lien)}" target="_blank" rel="noopener">Découvrir l'équipe →</a>` : ''}</div></div>
+      <div class="grille">${livrees.map(carteHTML).join('')}</div>
+    </div>`).join('');
+    const filtres = document.getElementById('filtres');
+    filtres.innerHTML = `<button type="button" aria-pressed="true" data-equipe="">Toutes les équipes</button>` +
+      groupes.map(({ e }) => `<button type="button" aria-pressed="false" data-equipe="${slugify(e.nom)}">${logoEquipe(e, 'mini')}${esc(e.nom)}</button>`).join('');
+    const choisir = slug => {
+      if (slug && !groupes.some(g => slugify(g.e.nom) === slug)) slug = '';
+      filtres.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.equipe === slug));
+      catalogue.querySelectorAll('.groupe-eq').forEach(g => g.hidden = !!slug && g.dataset.equipe !== slug);
+    };
+    filtres.addEventListener('click', e => { const b = e.target.closest('button'); if (b) choisir(b.dataset.equipe); });
+    const depuisAdresse = () => { if (location.hash.startsWith('#equipe-')) choisir(location.hash.slice(8)); };
+    depuisAdresse(); addEventListener('hashchange', depuisAdresse);
+  }
+
+  // tarifs de l'accueil
+  const tarifs = document.getElementById('tarifs');
+  if (tarifs) tarifs.innerHTML = TARIFS.map(t => `<div class="tarif${t.pack ? ' pack' : ''}"><span class="t-qte">${libelleTarif(t)}</span><b class="t-prix">${euros(t.prix)}</b><span class="t-par">par voiture</span></div>`).join('');
+
+  // formulaire : envoi au bot → code de ticket à utiliser sur Discord
+  const form = document.getElementById('form-contact');
+  if (form) {
+    const bouton = form.querySelector('button[type="submit"]'), libelle = bouton.innerHTML;
+    const erreur = form.querySelector('.form-erreur');
+    const ticket = document.getElementById('ticket');
+    const devis = document.getElementById('devis');
+    const majDevis = () => dessinerDevis(devis);
+    devis.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      let refocus;
+      if (b.dataset.classe) { ongletActif = b.dataset.classe; refocus = `[data-classe="${CSS.escape(ongletActif)}"]`; }
+      else if (b.dataset.retirer) { choix.delete(b.dataset.retirer); refocus = '.v-panier button, .v-onglets [aria-selected="true"]'; }
+      else if (b.dataset.d) {
+        const nom = b.closest('.v-ligne').dataset.nom, q = Math.min(50, Math.max(0, (choix.get(nom) || 0) + Number(b.dataset.d)));
+        if (q) choix.set(nom, q); else choix.delete(nom);
+        refocus = `.v-ligne[data-nom="${CSS.escape(nom)}"] ${b.classList.contains('v-nom') ? '.v-nom' : q ? `.v-qte [data-d="${b.dataset.d}"]` : '.v-qte [data-d="1"]'}`;
+      } else return;
+      majDevis();
+      devis.querySelector(refocus)?.focus(); // le clavier reste au même endroit après le nouveau dessin
+    });
+    // flèches gauche / droite entre les catégories
+    devis.addEventListener('keydown', e => {
+      if (!e.target.dataset.classe || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      const cl = Object.keys(VOITURES_LMU), k = (cl.indexOf(ongletActif) + (e.key === 'ArrowRight' ? 1 : cl.length - 1)) % cl.length;
+      ongletActif = cl[k]; majDevis(); devis.querySelector(`[data-classe="${CSS.escape(ongletActif)}"]`).focus(); e.preventDefault();
+    });
+    majDevis();
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      erreur.hidden = true;
+      const commande = form.elements.sujet.value === 'commande';
+      if (commande && !choix.size) {
+        erreur.textContent = 'Choisissez au moins une voiture à habiller.'; erreur.hidden = false;
+        devis.scrollIntoView({ behavior: 'smooth', block: 'center' }); return;
+      }
+      bouton.disabled = true; bouton.textContent = 'Envoi…';
+      const corps = { ...Object.fromEntries(new FormData(form)), voitures: commande ? [...choix].map(([nom, qte]) => ({ nom, qte })) : [] };
+      try {
+        const r = await fetch(API_COMMANDE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })
+          .catch(() => { throw new Error('Connexion impossible.'); });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.code) throw new Error(j.error || 'Envoi impossible pour le moment.');
+        document.getElementById('ticket-code').textContent = j.code;
+        if (j.invite && !invite) { invite = j.invite; liensDiscord(); }
+        form.hidden = true; ticket.hidden = false;
+        ticket.focus({ preventScroll: true });
+        ticket.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (x) {
+        erreur.textContent = `${x.message} Réessayez dans un instant ou écrivez-moi sur Instagram.`;
+        erreur.hidden = false;
+      } finally { bouton.disabled = false; bouton.innerHTML = libelle; }
+    });
+    document.getElementById('ticket-copier').addEventListener('click', async ev => {
+      const code = document.getElementById('ticket-code').textContent;
+      try { await navigator.clipboard.writeText(code); ev.target.textContent = 'Copié ✓'; }
+      catch { getSelection().selectAllChildren(document.getElementById('ticket-code')); ev.target.textContent = 'Ctrl + C'; }
+      setTimeout(() => ev.target.textContent = 'Copier', 2000);
+    });
+    document.getElementById('ticket-nouveau').addEventListener('click', () => { form.reset(); choix.clear(); majDevis(); maj(); ticket.hidden = true; form.hidden = false; });
+    // masquer les champs de commande pour une simple question
+    const maj = () => form.querySelectorAll('.si-commande').forEach(el => el.hidden = form.elements.sujet.value !== 'commande');
+    form.elements.sujet.addEventListener('change', maj); maj();
+  }
+});

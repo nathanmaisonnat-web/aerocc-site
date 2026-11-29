@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commander — Aero CC Design</title>
+<meta name="description" content="Aero CC Design : livrées Le Mans Ultimate sur mesure, dessinées sur commande pour les pilotes et les écuries.">
+<link rel="icon" href="images/favicon.png">
+<link rel="preload" href="fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="styles.css?v=3">
+<script>try{if(!sessionStorage.getItem('aerocc-intro'))document.documentElement.classList.add('intro')}catch(e){}</script>
+<script src="livrees.js?v=3" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html"><img src="images/logo-rose.png" alt="Aero CC Design" width="900" height="298"></a>
+    <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <ul class="menu">
+      <li><a href="index.html">Accueil</a></li>
+      <li><a href="livrees.html">Livrées</a></li>
+      <li><a href="a-propos.html">À propos</a></li>
+      <li><a href="contact.html" aria-current="page">Contact</a></li>
+    </ul>
+  </div>
+</header>
+
+<main>
+  <div class="wrap titre-page">
+    <span class="tag">Commande</span>
+    <h1>Commander ma livrée</h1>
+    <p>Décrivez votre projet en quelques lignes&nbsp;: vous recevez un code de ticket qui ouvre votre salon privé avec moi sur Discord.</p>
+  </div>
+  <section style="padding-top:0">
+    <div class="wrap contact">
+      <div>
+        <form id="form-contact">
+          <div class="deux">
+            <label>Nom ou pseudo<input name="nom" required maxlength="80" autocomplete="name"></label>
+            <label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+          </div>
+          <label>Demande
+            <select name="sujet">
+              <option value="commande">Commander une livrée</option>
+              <option value="question">Poser une question</option>
+            </select>
+          </label>
+          <fieldset class="choix-voitures si-commande">
+            <legend>Vos voitures (Le Mans Ultimate)</legend>
+            <div class="devis" id="devis">
+              <div class="v-onglets" role="tablist" aria-label="Catégories"></div>
+              <div class="v-lignes" role="tabpanel"></div>
+              <div class="v-resume" aria-live="polite"></div>
+            </div>
+          </fieldset>
+          <div class="deux si-commande">
+            <label>Équipe<input name="equipe" maxlength="80" placeholder="Écurie ou pilote solo"></label>
+            <label>Couleurs souhaitées<input name="couleurs" maxlength="120" placeholder="Ex. noir et rouge"></label>
+          </div>
+          <label>Votre idée<textarea name="message" required maxlength="2000" placeholder="Noms à afficher, sponsors, style, inspirations, délai…"></textarea></label>
+          <label class="piege" aria-hidden="true">Ne pas remplir<input name="site" tabindex="-1" autocomplete="off"></label>
+          <p class="form-erreur" role="alert" hidden></p>
+          <div><button class="btn cta" type="submit">Envoyer ma demande <span class="fleche" aria-hidden="true">→</span></button></div>
+          <p class="form-note">Après l'envoi, vous recevez un code de ticket. Sur Discord, tapez <kbd>/commande</kbd> et collez-le&nbsp;: votre salon privé s'ouvre, vous pourrez y envoyer vos images d'inspiration.</p>
+        </form>
+
+        <div class="ticket" id="ticket" hidden tabindex="-1">
+          <span class="tag">Demande envoyée</span>
+          <h2>Votre code de ticket</h2>
+          <div class="code-ligne"><code id="ticket-code">ACC-00000</code><button type="button" class="btn contour" id="ticket-copier">Copier</button></div>
+          <ol class="ticket-etapes">
+            <li><b>Rejoignez le Discord</b><span>Le serveur où j'ouvre les tickets. <a data-discord href="#">Rejoindre le Discord →</a></span></li>
+            <li><b>Tapez <kbd>/commande</kbd></b><span>Dans n'importe quel salon, puis collez votre code dans la case «&nbsp;code&nbsp;».</span></li>
+            <li><b>Votre salon privé s'ouvre</b><span>Seuls vous et moi le voyons&nbsp;: on y parle de votre livrée et vous pouvez y envoyer vos images.</span></li>
+          </ol>
+          <p class="form-note">Gardez ce code, il reste valable 30 jours. Votre demande m'est déjà arrivée de mon côté.</p>
+          <button type="button" class="btn contour" id="ticket-nouveau">Faire une autre demande</button>
+        </div>
+      </div>
+      <div>
+        <div class="canaux">
+          <a class="canal" data-discord href="#"><div><b>Discord</b><span>Tickets de commande avec /commande</span></div><i>→</i></a>
+          <a class="canal" href="https://www.instagram.com/aero.cc.design/" target="_blank" rel="noopener"><div><b>Instagram</b><span>@aero.cc.design</span></div><i>→</i></a>
+          <a class="canal" href="mailto:cocaero@gmail.com"><div><b>E-mail</b><span>cocaero@gmail.com</span></div><i>→</i></a>
+        </div>
+        <div class="faq">
+          <details open><summary>Combien coûte une livrée&nbsp;?</summary><p>Le prix dépend du nombre de voitures&nbsp;: 30&nbsp;€ par voiture de 1 à 5 voitures, 27&nbsp;€ de 6 à 9, et 25&nbsp;€ par voiture avec le pack 10 voitures ou plus. Le formulaire calcule l'estimation pour vous.</p></details>
+          <details><summary>Quel délai&nbsp;?</summary><p>Comptez généralement quelques jours. Si vous avez une course à une date précise, dites-le-moi dans votre demande.</p></details>
+          <details><summary>Pourquoi un code de ticket&nbsp;?</summary><p>Il relie votre demande à votre compte Discord&nbsp;: en le collant avec /commande, vous ouvrez un salon privé où je retrouve directement tout ce que vous avez écrit.</p></details>
+          <details><summary>Je peux demander des modifications&nbsp;?</summary><p>Oui, on ajuste ensemble l'aperçu jusqu'à ce que la livrée vous plaise.</p></details>
+          <details><summary>Comment je reçois ma livrée&nbsp;?</summary><p>Je vous envoie les fichiers dans votre ticket Discord, avec un guide d'installation pour Le Mans Ultimate.</p></details>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="haut">
+      <a class="brand" href="index.html"><img src="images/logo-rose.png" alt="Aero CC Design" width="900" height="298"></a>
+      <nav>
+        <a href="livrees.html">Livrées</a>
+        <a href="a-propos.html">À propos</a>
+        <a href="contact.html">Commander</a>
+        <a href="https://www.instagram.com/aero.cc.design/" target="_blank" rel="noopener">Instagram</a>
+        <a data-discord href="#">Discord</a>
+      </nav>
+    </div>
+    <div class="bas"><span>© <span class="annee">2026</span> Aero CC Design — Livrées Le Mans Ultimate sur mesure</span><span>Fait avec du rouge.</span></div>
+  </div>
+</footer>
+</body>
+</html>
