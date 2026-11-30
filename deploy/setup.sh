@@ -47,5 +47,5 @@ sleep 1
 if curl -s https://"$DOMAINE"/api/aerocc/infos | grep -q invite; then
   echo; echo "Terminé : https://$DOMAINE est en ligne et le devis est relié au bot."
 else
-  echo; echo "Site en ligne : https://$DOMAINE , mais le bot ne répond pas sur /api/aerocc/ (vérifie pm2 logs eds-bot)."
+  echo; echo "Site en ligne : https://$DOMAINE , mais le bot ne répond pas sur /api/aerocc/ (vérifie journalctl -u 144studio-bots -n 40)."
 fi

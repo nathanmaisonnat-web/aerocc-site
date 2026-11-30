@@ -1,6 +1,6 @@
 /* =====================================================================
    PANEL DE CORENTIN : demandes de devis, livrées, équipes.
-   Parle au bot par /api/aerocc/admin/ (connexion par code reçu en MP Discord).
+   Parle au bot Aero CC Design (bots 144 Studio) par /api/aerocc/admin/ (connexion avec Discord).
    Utilise les outils de ../livrees.js (esc, carteHTML, logoEquipe, VOITURES_LMU, TARIFS…).
    ===================================================================== */
 const API = '/api/aerocc/admin';

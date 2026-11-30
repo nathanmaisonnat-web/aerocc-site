@@ -2,8 +2,9 @@
 
 Site vitrine statique hébergé par **144 Studio** sur le VPS IONOS (dossier `/var/www/aerocc`, à côté de 144studio.fr et du site EDS).
 Pas de base de données, pas de cookies, polices hébergées sur le site.
-Seul le devis passe par un serveur : le bot EDS reçoit la demande (`/api/aerocc/`, relayé par nginx),
-donne le code de ticket, prévient Corentin et ouvre les tickets sur son Discord (voir le README du dépôt eds-bot).
+Seul le devis passe par un serveur : le bot **Aero CC Design** (programme des bots 144 Studio, dépôt `144studio-site`,
+dossier `deploy/bots/`) reçoit la demande (`/api/aerocc/`, relayé par nginx), donne le code de ticket, prévient Corentin
+et ouvre les tickets sur son Discord. EDS Bot n'est plus utilisé pour ce site.
 Corentin ne vend pas de livrées toutes faites : il travaille **uniquement sur commande**, **uniquement sur Le Mans Ultimate**.
 
 | Fichier | Rôle |
@@ -23,14 +24,14 @@ Corentin ne vend pas de livrées toutes faites : il travaille **uniquement sur c
 ## Panel de Corentin : https://designedbyc.fr/admin/
 
 - **Connexion** : « Se connecter avec Discord ». Seuls Corentin (`aero_cc`) et Nathan (propriétaire) entrent ; session de 30 jours.
-  Autres comptes : réglage `AEROCC_ADMINS` du bot EDS.
+  Autres comptes : réglage `AEROCC_ADMINS` dans `/etc/144studio-bots.env` (bots 144 Studio).
 - **Demandes** : toutes les demandes de devis du site (voitures, estimation, idée), statut, note perso,
   réponse envoyée dans son ticket Discord ou par e-mail (ouvre sa messagerie avec le message prêt).
 - **Livrées** : ajouter / modifier / supprimer, photo (réduite automatiquement), description, ordre, ★ pour l'accueil.
 - **Équipes** : nom, logo, fond derrière un logo clair, présentation, lien.
 
 Le contenu enregistré dans le panel remplace les listes `EQUIPES` et `LIVREES` de `livrees.js` (qui restent comme contenu de secours).
-Il est gardé par le bot EDS sur le serveur (`aerocc-contenu.json` et `aerocc-images/`, à sauvegarder), pas sur GitHub.
+Il est gardé par les bots 144 Studio sur le serveur (`/var/lib/144studio-bots/aerocc-contenu.json` et `aerocc-images/`, à sauvegarder), pas sur GitHub.
 
 ## Ajouter une équipe (sans le panel)
 
@@ -78,7 +79,7 @@ Ils sont dans `TARIFS` en haut de `livrees.js` (cartes de l'accueil + estimation
 3. Sur Discord, le client tape `/commande` et colle son code : un salon privé s'ouvre dans la catégorie « 🎨 Commandes Aero CC »,
    visible seulement par lui et Corentin, avec la demande du site. Le bouton « 🔒 Fermer le ticket » supprime le salon.
 
-Réglages dans le `.env` du bot EDS (tous facultatifs) : voir « Aero CC Design » dans le README du dépôt eds-bot.
+Réglages dans `/etc/144studio-bots.env` (tous facultatifs) : voir `deploy/bots/README.md` du dépôt 144studio-site.
 
 ## À remplacer avant la mise en ligne
 
