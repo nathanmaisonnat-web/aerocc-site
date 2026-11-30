@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* Adresse propre (/livrees) sur un serveur dont Nginx n'est pas encore à jour : on ouvre la page .html */
+(function(){var p=location.pathname.replace(/\/+$/,'');if(/^\/(livrees|a-propos|partenaires|contact)$/.test(p))location.replace(p+'.html'+location.search+location.hash);})();</script>
 <title>Page introuvable — Aero CC Design</title>
 <meta name="description" content="Aero CC Design : livrées Le Mans Ultimate sur mesure, dessinées sur commande pour les pilotes et les écuries.">
 <link rel="icon" href="/images/favicon.png">
