@@ -22,7 +22,8 @@ Corentin ne vend pas de livrées toutes faites : il travaille **uniquement sur c
 
 ## Panel de Corentin : https://designedbyc.fr/admin/
 
-- **Connexion** : « Recevoir mon code sur Discord » → le bot envoie un code à 6 chiffres en MP à Corentin (valable 10 min), session de 30 jours.
+- **Connexion** : « Se connecter avec Discord ». Seuls Corentin (`aero_cc`) et Nathan (propriétaire) entrent ; session de 30 jours.
+  Autres comptes : réglage `AEROCC_ADMINS` du bot EDS.
 - **Demandes** : toutes les demandes de devis du site (voitures, estimation, idée), statut, note perso,
   réponse envoyée dans son ticket Discord ou par e-mail (ouvre sa messagerie avec le message prêt).
 - **Livrées** : ajouter / modifier / supprimer, photo (réduite automatiquement), description, ordre, ★ pour l'accueil.

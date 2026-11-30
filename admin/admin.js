@@ -53,22 +53,13 @@ async function demarrer() {
   } catch { ecran('connexion'); }
 }
 
-/* ---------- connexion ---------- */
+/* ---------- connexion : avec Discord (le bot vérifie que le compte est autorisé) ---------- */
 function brancherConnexion() {
-  const msg = $('msg-connexion'), form = $('form-code');
-  $('demander-code').addEventListener('click', async ev => {
-    ev.currentTarget.disabled = true; msg.textContent = 'Envoi du code…'; msg.classList.remove('erreur');
-    try { const j = await api('/code', {}); msg.textContent = `${j.message} Il est valable 10 minutes.`; form.hidden = false; form.elements.code.focus(); }
-    catch (e) { msg.textContent = e.message; msg.classList.add('erreur'); }
-    finally { setTimeout(() => ($('demander-code').disabled = false), 3000); }
-  });
-  form.addEventListener('submit', async ev => {
-    ev.preventDefault();
-    try { await api('/connexion', { code: form.elements.code.value }); form.reset(); form.hidden = true; msg.textContent = ''; await demarrer(); }
-    catch (e) { msg.textContent = e.message; msg.classList.add('erreur'); form.elements.code.select(); }
-  });
+  const q = new URLSearchParams(location.search), msg = $('msg-connexion');
+  const erreurs = { acces: 'Ce compte Discord n’a pas accès au panel.', connexion: 'La connexion avec Discord n’a pas abouti, réessaie.' };
+  if (erreurs[q.get('erreur')]) { msg.textContent = erreurs[q.get('erreur')]; msg.classList.add('erreur'); }
+  if (q.has('erreur')) history.replaceState(null, '', location.pathname);
   $('deconnexion').addEventListener('click', async () => { await api('/deconnexion', {}).catch(() => {}); ecran('connexion'); });
-  $('publier').addEventListener('click', ev => publier(ev.currentTarget));
 }
 
 /* ---------- onglets ---------- */

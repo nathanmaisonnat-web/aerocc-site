@@ -4,7 +4,7 @@ body.admin{background:var(--gris-clair)}
 .a-titre{margin-right:auto;margin-left:14px;padding-left:14px;border-left:1px solid var(--ligne);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--gris)}
 .btn.a-petit{padding:10px 16px;font-size:11px}
 .a-main{padding-top:36px;padding-bottom:80px}
-.a-main section{padding:0}
+#ecran-panel{padding:0}
 .a-chargement{color:var(--gris)}
 .a-gris{color:var(--gris);margin:0}
 .a-petit-texte{font-size:13px}
@@ -18,8 +18,8 @@ body.admin{background:var(--gris-clair)}
 .a-connexion::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--rouge)}
 .a-connexion p{margin:0;color:var(--gris)}
 .a-connexion h1{margin:-6px 0 0}
-.a-connexion form{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
-.a-connexion input[name=code]{font-size:26px;letter-spacing:.4em;text-align:center}
+.a-discord{justify-self:start}
+.a-discord svg{width:20px;height:20px;flex:none}
 .a-msg{min-height:1.5em;font-size:14px}
 .a-msg.erreur,.a-connexion .a-msg.erreur{color:#B0102F}
 
@@ -114,5 +114,4 @@ input[type=color]{height:46px;padding:4px}
   .a-livree .a-boutons,.a-equipe .a-boutons{width:100%;justify-content:flex-end}
   .a-vignette{width:84px}
   .a-connexion{padding:30px 22px}
-  .a-connexion form{grid-template-columns:1fr}
 }
