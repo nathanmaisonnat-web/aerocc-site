@@ -113,6 +113,20 @@ function logoEquipe(e, cls) {
   if (e.logo) return `<span class="${cls} a-logo${e.fond ? ' sur-fond' : ''}"${e.fond ? ` style="--fond:${esc(e.fond)}"` : ''}><img src="${esc(e.logo)}" alt="${esc(e.nom)}" loading="lazy"></span>`;
   return `<span class="${cls} initiales" style="--c:${esc(e.couleur || '#111111')}" aria-hidden="true">${esc(initiales(e.nom))}</span>`;
 }
+// même « poids » pour tous les logos : chacun occupe la même surface que le logo EDS (≈ 112 × 62 px),
+// qu'il soit carré ou très allongé (avec une largeur et une hauteur maximales)
+function tailleLogo(img) {
+  const r = img.naturalWidth / img.naturalHeight; if (!r) return;
+  let h = Math.sqrt(7000 / r), w = h * r;
+  if (w > 190) { w = 190; h = w / r; }
+  if (h > 84) { h = 84; w = h * r; }
+  img.style.width = `${Math.round(w)}px`; img.style.height = `${Math.round(h)}px`;
+}
+// carte d'équipe de l'accueil : bloc aux couleurs de l'équipe, logo centré dans un cadre identique pour toutes
+function blocLogo(e) {
+  if (e.logo) return `<span class="eq-logo" style="--fond:${esc(e.fond || '#F4F4F4')}"><img src="${esc(e.logo)}" alt="${esc(e.nom)}" loading="lazy"></span>`;
+  return `<span class="eq-logo initiales" style="--fond:${esc(e.couleur || '#111111')}" aria-hidden="true">${esc(initiales(e.nom))}</span>`;
+}
 // équipe avec un logo clair (réglage « fond ») : carte et bandeau entièrement à ses couleurs, avec la photo d'une de ses livrées
 function habillage(e, livrees) {
   if (!e.fond) return '';
@@ -250,7 +264,8 @@ function afficherContenu() {
   // équipes de l'accueil : logo + nom, vers leur partie de la galerie
   const bande = document.getElementById('equipes');
   if (bande) bande.innerHTML = groupesParEquipe().map(({ e, livrees }) =>
-    `<a class="eq${habillage(e, livrees)}" href="livrees#equipe-${slugify(e.nom)}">${logoEquipe(e, 'logo-eq')}<span><b>${esc(e.nom)}</b><small>${nbLivrees(livrees)}</small></span></a>`).join('');
+    `<a class="eq" href="livrees#equipe-${slugify(e.nom)}">${blocLogo(e)}<span class="eq-nom"><b>${esc(e.nom)}</b><small>${nbLivrees(livrees)}</small></span></a>`).join('');
+  if (bande) bande.querySelectorAll('.eq-logo img').forEach(img => (img.complete && img.naturalWidth ? tailleLogo(img) : img.addEventListener('load', () => tailleLogo(img), { once: true })));
 
   // galerie : une partie par équipe + filtres avec logos
   const catalogue = document.getElementById('catalogue');

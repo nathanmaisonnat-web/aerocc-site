@@ -138,10 +138,6 @@ html.zoom-ouvert{overflow:hidden}
 .carte.photo .badge-eq.sur-fond img{height:48px;max-width:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
 .fonce .logo-eq.sur-fond{height:auto;background:none;border:0;padding:0;overflow:visible}
 /* carte de l'équipe (accueil) aux couleurs de l'équipe */
-.equipes a.fonce{position:relative;overflow:hidden;color:#fff;border-color:var(--fond);background:linear-gradient(90deg,var(--fond) 45%,color-mix(in srgb,var(--fond) 55%,transparent)),var(--photo,none) 70% 55%/cover,var(--fond)}
-.equipes a.fonce .logo-eq.sur-fond img{height:58px;max-width:none}
-.equipes a.fonce small{color:rgba(255,255,255,.72)}
-.equipes a.fonce:hover{border-color:var(--rouge)}
 /* bandeau de l'équipe en tête de sa partie de la galerie */
 .tete-eq.fonce{position:relative;color:#fff;padding:28px 32px;border-bottom:0;gap:28px;background:linear-gradient(90deg,var(--fond) 38%,color-mix(in srgb,var(--fond) 40%,transparent)),var(--photo,none) 65% 55%/cover,var(--fond)}
 .tete-eq.fonce::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--rouge)}
@@ -151,11 +147,17 @@ html.zoom-ouvert{overflow:hidden}
 .tete-eq.fonce .lien-eq{color:#fff;border-bottom:1px solid var(--rouge);padding-bottom:2px}
 .tete-eq.fonce .lien-eq:hover{text-decoration:none;color:var(--rouge)}
 /* bande des équipes (accueil) */
-.equipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
-.equipes a{display:flex;align-items:center;gap:16px;padding:16px;border:1px solid var(--ligne);text-decoration:none;transition:border-color .2s,transform .3s var(--ease)}
+/* équipes de l'accueil : sobres, toutes sur le même modèle (bloc aux couleurs de l'équipe + nom) */
+.equipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.equipes a{display:flex;flex-direction:column;border:1px solid var(--ligne);background:#fff;color:var(--noir);text-decoration:none;transition:border-color .2s,transform .3s var(--ease)}
 .equipes a:hover{border-color:var(--noir);transform:translateY(-3px)}
-.equipes b{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:14px}
-.equipes small{color:var(--gris);font-size:13px}
+.eq-logo{display:grid;place-items:center;height:128px;padding:0 24px;background:var(--fond)}
+.eq-logo img{display:block;width:112px;height:62px;max-width:100%;object-fit:contain}
+.eq-logo.initiales{color:#fff;font-size:30px;letter-spacing:.08em}
+.eq-nom{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 16px;border-top:1px solid var(--ligne)}
+.eq-nom b{text-transform:uppercase;letter-spacing:.08em;font-size:13px;font-weight:var(--light, 400)}
+.eq-nom small{flex:none;color:var(--gris);font-size:12px}
+.equipes a:hover .eq-nom{box-shadow:inset 0 2px 0 var(--rouge)}
 /* galerie : une partie par équipe */
 .groupe-eq + .groupe-eq{margin-top:64px}
 .a-venir{margin:0;padding:28px;border:1px dashed #cfcfcf;color:var(--gris);text-align:center}
