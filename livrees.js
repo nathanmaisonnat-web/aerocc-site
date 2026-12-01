@@ -72,7 +72,12 @@ const LIVREES = [
 
 /* ---------- Visuel de démonstration : voiture de course vue de profil ---------- */
 let svgId = 0;
-function voitureSVG(l) {
+const couleur = (v, defaut) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : defaut);
+function voitureSVG(livree) {
+  // livrée sans photo ni couleurs de démonstration (ajoutée depuis le panel) : dessinée aux couleurs de son équipe
+  const eq = equipeDe(livree);
+  const l = { ...livree, base: couleur(livree.base, couleur(eq.fond, couleur(eq.couleur, '#FFFFFF'))), accent: couleur(livree.accent, '#FF1F49'),
+    accent2: couleur(livree.accent2, '#111111'), motif: livree.motif || 'diagonale', numero: livree.numero != null ? livree.numero : '', nom: livree.nom || '' };
   const id = 'c' + (++svgId);
   const motifs = {
     bande: `<rect x="0" y="66" width="400" height="11" fill="${l.accent}"/><rect x="0" y="80" width="400" height="4" fill="${l.accent2}"/>`,
@@ -82,7 +87,7 @@ function voitureSVG(l) {
   };
   const numFond = l.base.toUpperCase() === '#FFFFFF' || l.base.toUpperCase() === '#F2F2F2' ? '#111111' : '#FFFFFF';
   const numTexte = numFond === '#FFFFFF' ? '#111111' : '#FFFFFF';
-  return `<svg viewBox="0 20 400 108" role="img" aria-label="Livrée ${l.nom}">
+  return `<svg viewBox="0 20 400 108" role="img" aria-label="Livrée ${esc(l.nom)}">
   <defs><clipPath id="${id}"><path d="M14 96C14 88 22 82 40 78L96 70C112 62 128 60 146 62L178 64C194 46 214 36 244 36C270 36 288 44 300 56L344 62C356 58 366 60 372 64L386 70L388 96Z"/></clipPath></defs>
   <ellipse cx="200" cy="120" rx="190" ry="5" fill="#000" opacity=".12"/>
   <path d="M352 34L396 29V37L352 41Z" fill="#111"/><path d="M370 40L376 64H382L378 40Z" fill="#111"/>
@@ -94,8 +99,8 @@ function voitureSVG(l) {
   </g>
   <path d="M198 60C208 48 222 42 242 42C258 42 268 47 276 55L272 60Z" fill="#161616"/>
   <path d="M214 50C222 45 232 44 242 44L236 52Z" fill="#fff" opacity=".25"/>
-  <rect x="208" y="65" width="34" height="21" rx="4" fill="${numFond}"/>
-  <text x="225" y="81" text-anchor="middle" font-family="Montserrat,Helvetica Neue,Arial,sans-serif" font-weight="300" font-size="15" fill="${numTexte}">${l.numero}</text>
+  ${l.numero !== '' ? `<rect x="208" y="65" width="34" height="21" rx="4" fill="${numFond}"/>
+  <text x="225" y="81" text-anchor="middle" font-family="Montserrat,Helvetica Neue,Arial,sans-serif" font-weight="300" font-size="15" fill="${numTexte}">${esc(l.numero)}</text>` : ''}
   <rect x="8" y="94" width="62" height="4" fill="#111"/>
   <circle cx="122" cy="96" r="25" fill="#0c0c0c"/><circle cx="330" cy="96" r="25" fill="#0c0c0c"/>
   <circle cx="122" cy="96" r="21" fill="#1c1c1c"/><circle cx="122" cy="96" r="13" fill="#4a4a4a"/><circle cx="122" cy="96" r="4" fill="${l.accent2 === '#FFFFFF' ? '#FF1F49' : l.accent2}"/>
@@ -249,31 +254,50 @@ async function chargerContenu() {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2500);
     const j = await fetch(API_CONTENU, { signal: ctl.signal }).then(r => (r.ok ? r.json() : {}));
     clearTimeout(t);
-    if (Array.isArray(j.equipes) && Array.isArray(j.livrees)) { EQUIPES.splice(0, EQUIPES.length, ...j.equipes); LIVREES.splice(0, LIVREES.length, ...j.livrees); }
-  } catch {}
+    if (Array.isArray(j.equipes) && Array.isArray(j.livrees)) {
+      const texte = v => (v == null ? '' : String(v).trim());
+      const equipes = j.equipes.filter(e => e && typeof e === 'object' && texte(e.nom)).map(e => ({ ...e, nom: texte(e.nom), logo: texte(e.logo) }));
+      const livrees = j.livrees.filter(l => l && typeof l === 'object' && texte(l.nom))
+        .map(l => ({ ...l, nom: texte(l.nom), voiture: texte(l.voiture), equipe: texte(l.equipe), image: texte(l.image), description: texte(l.description), numero: texte(l.numero) }));
+      EQUIPES.splice(0, EQUIPES.length, ...equipes); LIVREES.splice(0, LIVREES.length, ...livrees);
+    }
+  } catch (err) { console.error('Contenu du site :', err); }
 }
+// une carte ou une partie de page qui plante n'empêche plus le reste de s'afficher
+function sansPlanter(nom, f, secours = '') {
+  try { return f(); } catch (err) { console.error(`Affichage (${nom}) :`, err); return secours; }
+}
+const carteSure = l => sansPlanter(`livrée ${l && l.nom}`, () => carteHTML(l),
+  `<article class="carte"><div class="infos"><h3>${esc((l && l.nom) || 'Livrée')}</h3></div></article>`);
 function afficherContenu() {
+  sansPlanter('accueil', afficherAccueil);
+  sansPlanter('équipes', afficherEquipes);
+  sansPlanter('galerie', afficherGalerie);
+}
+function afficherAccueil() {
   // visuel de l'accueil
   const hero = document.getElementById('hero-car');
-  if (hero && LIVREES[0]) hero.innerHTML = LIVREES[0].image ? `<img src="${esc(LIVREES[0].image)}" alt="">` : voitureSVG(LIVREES[0]);
+  if (hero && LIVREES[0]) hero.innerHTML = sansPlanter('visuel', () => (LIVREES[0].image ? `<img src="${esc(LIVREES[0].image)}" alt="">` : voitureSVG(LIVREES[0])));
 
   // sélection de l'accueil
   const vedettes = document.getElementById('vedettes');
-  if (vedettes) vedettes.innerHTML = (LIVREES.some(l => l.vedette) ? LIVREES.filter(l => l.vedette) : LIVREES).slice(0, 3).map(carteHTML).join('');
-
+  if (vedettes) vedettes.innerHTML = (LIVREES.some(l => l.vedette) ? LIVREES.filter(l => l.vedette) : LIVREES).slice(0, 3).map(carteSure).join('');
+}
+function afficherEquipes() {
   // équipes de l'accueil : logo + nom, vers leur partie de la galerie
   const bande = document.getElementById('equipes');
   if (bande) bande.innerHTML = groupesParEquipe().map(({ e, livrees }) =>
     `<a class="eq" href="livrees#equipe-${slugify(e.nom)}">${blocLogo(e)}<span class="eq-nom"><b>${esc(e.nom)}</b><small>${nbLivrees(livrees)}</small></span></a>`).join('');
   if (bande) bande.querySelectorAll('.eq-logo img').forEach(img => (img.complete && img.naturalWidth ? tailleLogo(img) : img.addEventListener('load', () => tailleLogo(img), { once: true })));
-
+}
+function afficherGalerie() {
   // galerie : une partie par équipe + filtres avec logos
   const catalogue = document.getElementById('catalogue');
   if (catalogue) {
     const groupes = groupesParEquipe();
     catalogue.innerHTML = groupes.map(({ e, livrees }) => `<div class="groupe-eq" id="equipe-${slugify(e.nom)}" data-equipe="${slugify(e.nom)}">
       <div class="tete-eq${habillage(e, livrees)}">${logoEquipe(e, 'logo-eq')}<div><h2>${esc(e.nom)}</h2><span>${nbLivrees(livrees)}</span>${e.texte ? `<p>${esc(e.texte)}</p>` : ''}${e.lien ? `<a class="lien-eq" href="${esc(e.lien)}" target="_blank" rel="noopener">Découvrir l'équipe →</a>` : ''}</div></div>
-      ${livrees.length ? `<div class="grille">${livrees.map(carteHTML).join('')}</div>` : '<p class="a-venir">Ses livrées arrivent bientôt.</p>'}
+      ${livrees.length ? `<div class="grille">${livrees.map(carteSure).join('')}</div>` : '<p class="a-venir">Ses livrées arrivent bientôt.</p>'}
     </div>`).join('');
     const filtres = document.getElementById('filtres');
     filtres.innerHTML = `<button type="button" aria-pressed="true" data-equipe="">Toutes les équipes</button>` +
