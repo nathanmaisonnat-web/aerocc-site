@@ -56,7 +56,7 @@ button.a-ligne:hover{border-color:var(--noir);transform:translateX(2px)}
 .a-vignette{flex:none;width:112px;aspect-ratio:16/9;background:var(--gris-clair);display:grid;place-items:center;overflow:hidden}
 .a-vignette img{width:100%;height:100%;object-fit:cover}
 .a-vignette svg{width:92%;height:auto}
-.a-boutons{display:flex;align-items:center;gap:6px;flex:none}
+.a-boutons{display:flex;align-items:center;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .a-icone{width:36px;height:36px;border:1px solid var(--ligne);background:#fff;font-size:16px;cursor:pointer;color:var(--noir)}
 .a-icone:hover:not(:disabled){border-color:var(--noir)}
 .a-icone:disabled{color:#cfcfcf;cursor:default}

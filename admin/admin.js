@@ -222,6 +222,7 @@ function vueLivrees() {
           <button type="button" class="a-icone${l.vedette ? ' actif' : ''}" data-action="vedette" data-k="${k}" title="Afficher sur l’accueil" aria-pressed="${!!l.vedette}">★</button>
           <button type="button" class="a-icone" data-action="monter" data-k="${k}" title="Monter"${k ? '' : ' disabled'}>↑</button>
           <button type="button" class="a-icone" data-action="descendre" data-k="${k}" title="Descendre"${k < L.length - 1 ? '' : ' disabled'}>↓</button>
+          <button type="button" class="btn contour a-petit" data-action="poster-discord" data-k="${k}" title="Publier cette livrée dans le salon des livrées du Discord">Poster sur Discord</button>
           <button type="button" class="btn contour a-petit" data-action="modifier-livree" data-k="${k}">Modifier</button>
         </span>
       </div>`).join('')}</div>` : '<p class="a-vide">Aucune livrée : ajoute ta première réalisation.</p>'}`;
@@ -359,6 +360,19 @@ function fermerPanneau() {
   retourFocus?.focus?.();
 }
 
+/* ---------- « Poster sur Discord » : publie la livrée dans le salon des livrées du Discord ---------- */
+async function posterSurDiscord(b, l) {
+  if (!l || b.disabled) return;
+  const texte = b.textContent;
+  b.disabled = true; b.textContent = 'Envoi…';
+  try {
+    await api('/annoncer', { nom: l.nom, equipe: l.equipe });
+    toast(`« ${l.nom} » postée sur Discord ✓`);
+    b.textContent = 'Postée ✓';
+    setTimeout(() => { b.textContent = texte; b.disabled = false; }, 4000);
+  } catch (e) { toast(e.message, true); b.textContent = texte; b.disabled = false; }
+}
+
 /* ---------- clics ---------- */
 function brancherPanel() {
   document.querySelector('.a-onglets').addEventListener('click', ev => {
@@ -373,6 +387,7 @@ function brancherPanel() {
     else if (b.dataset.action === 'rafraichir') rafraichirDemandes();
     else if (b.dataset.action === 'nouvelle-livree') formLivree(null);
     else if (b.dataset.action === 'modifier-livree') formLivree(k);
+    else if (b.dataset.action === 'poster-discord') posterSurDiscord(b, L[k]);
     else if (b.dataset.action === 'nouvelle-equipe') formEquipe(null);
     else if (b.dataset.action === 'modifier-equipe') formEquipe(k);
     else if (b.dataset.action === 'vedette') {
