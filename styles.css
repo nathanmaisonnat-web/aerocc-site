@@ -80,6 +80,7 @@ section{padding:80px 0}
 .hero-car img{position:relative;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
 /* défilement des photos de livrées */
 .hero-grid>*{min-width:0}
+.hero-car:has(.defil)::before{bottom:84px}
 .defil{position:relative;outline:none;min-width:0}
 .defil-vue{position:relative;aspect-ratio:16/9;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);background:var(--gris-clair);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .defil-diapo{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .7s ease}
@@ -89,10 +90,10 @@ section{padding:80px 0}
 .defil-bas{position:relative;display:flex;min-width:0;align-items:center;justify-content:space-between;gap:16px;margin:14px 8% 0 0;min-height:44px}
 .defil-legende{display:flex;flex-direction:column;min-width:0;flex:1;text-decoration:none;color:var(--noir)}
 .defil-legende b{font-weight:var(--light,300);text-transform:uppercase;letter-spacing:.06em;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.defil-legende span{font-size:13px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.defil-legende em{font-style:normal;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--rouge);margin-top:2px}
-.defil-legende em .fleche{display:inline-block;margin-left:4px;animation:cta-fleche 1.4s ease-in-out infinite}
-.defil-legende:hover em{text-decoration:underline}
+.defil-legende>span{font-size:13px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.defil-legende em{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;align-self:flex-start;margin-top:8px;font-style:normal;font-size:12px;font-weight:600;line-height:1;letter-spacing:.14em;text-transform:uppercase;color:var(--rouge)}
+.defil-legende em .fleche{display:block;width:16px;height:16px;flex:none;animation:cta-fleche 1.4s ease-in-out infinite}
+.defil-legende:hover em{color:var(--noir)}
 .defil-nav{display:flex;align-items:center;gap:8px;flex:none}
 .defil-fleche{width:36px;height:36px;display:grid;place-items:center;font-size:20px;line-height:1;background:#fff;color:var(--noir);border:1px solid var(--ligne);cursor:pointer;transition:border-color .2s,color .2s}
 .defil-fleche:hover{border-color:var(--noir);color:var(--rouge)}

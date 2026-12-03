@@ -295,7 +295,7 @@ function brancherDefilement(boite) {
     points.forEach((p, n) => (n === i ? p.setAttribute('aria-current', 'true') : p.removeAttribute('aria-current')));
     const l = photos[i], e = equipeDe(l);
     legende.href = lienEquipe(l);
-    legende.innerHTML = `<b>${esc(l.nom)}</b><span>${[e.nom, l.voiture].filter(Boolean).map(esc).join(' · ')}</span><em>Voir l'équipe<span class="fleche" aria-hidden="true">→</span></em>`;
+    legende.innerHTML = `<b>${esc(l.nom)}</b><span>${[e.nom, l.voiture].filter(Boolean).map(esc).join(' · ')}</span><em>Voir l'équipe<svg class="fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M3 12h16M13 6l6 6-6 6"/></svg></em>`;
   };
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const relancer = () => { clearInterval(minuteur); if (diapos.length > 1 && !calme) minuteur = setInterval(() => { if (!pause && !document.hidden) montrer(i + 1); }, 5000); };
