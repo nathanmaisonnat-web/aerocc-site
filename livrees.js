@@ -282,6 +282,7 @@ function defilementHTML(photos) {
   return `<div class="defil" role="region" aria-roledescription="carrousel" aria-label="Dernières livrées" tabindex="0">
     <div class="defil-vue">${diapos}</div>
     <div class="defil-bas"><a class="defil-legende" href="${lienEquipe(photos[0])}"></a>${nav}</div>
+    <p class="defil-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>Les photos en showroom sont générées par IA.</p>
   </div>`;
 }
 function brancherDefilement(boite) {

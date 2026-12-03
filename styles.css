@@ -80,7 +80,7 @@ section{padding:80px 0}
 .hero-car img{position:relative;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
 /* défilement des photos de livrées */
 .hero-grid>*{min-width:0}
-.hero-car:has(.defil)::before{bottom:84px}
+.hero-car:has(.defil)::before{bottom:114px}
 .defil{position:relative;outline:none;min-width:0}
 .defil-vue{position:relative;aspect-ratio:16/9;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);background:var(--gris-clair);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .defil-diapo{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .7s ease}
@@ -100,6 +100,8 @@ section{padding:80px 0}
 .defil-points{display:flex;gap:5px}
 .defil-points button{width:16px;height:3px;padding:0;border:0;background:var(--ligne);cursor:pointer;transition:background-color .2s,width .2s}
 .defil-points button[aria-current="true"]{width:26px;background:var(--rouge)}
+.hero .defil-note{display:flex;align-items:center;gap:6px;max-width:none;margin:12px 0 0;font-size:12px;line-height:1.4;color:var(--gris)}
+.hero .defil-note svg{width:14px;height:14px;flex:none}
 @media (prefers-reduced-motion:reduce){.defil-diapo{transition:none}.defil-legende em .fleche{animation:none}}
 .bandeau{background:var(--noir);color:#fff;margin-top:64px}
 .bandeau .wrap{display:grid;grid-template-columns:repeat(3,1fr)}
