@@ -280,7 +280,7 @@ function defilementHTML(photos) {
       <span class="defil-points">${photos.map((_, k) => `<button type="button" data-aller="${k}" aria-label="Livrée ${k + 1} sur ${photos.length}"${k ? '' : ' aria-current="true"'}></button>`).join('')}</span>
       <button type="button" class="defil-fleche" data-defil="1" aria-label="Livrée suivante">›</button></div>` : '';
   return `<div class="defil" role="region" aria-roledescription="carrousel" aria-label="Dernières livrées" tabindex="0">
-    <p class="defil-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Showroom généré par IA · livrée 100 % Designed by C</span></p>
+    <p class="defil-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Showroom généré par IA · livrées 100 % Designed by C</span></p>
     <div class="defil-vue">${diapos}</div>
     <div class="defil-bas"><a class="defil-legende" href="${lienEquipe(photos[0])}"></a>${nav}</div>
   </div>`;
