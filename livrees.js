@@ -269,6 +269,62 @@ function sansPlanter(nom, f, secours = '') {
 }
 const carteSure = l => sansPlanter(`livrée ${l && l.nom}`, () => carteHTML(l),
   `<article class="carte"><div class="infos"><h3>${esc((l && l.nom) || 'Livrée')}</h3></div></article>`);
+/* ---------- Défilement des photos de livrées (haut de l'accueil) ---------- */
+// change tout seul toutes les 5 s ; flèches, points, glisser (doigt ou souris) et touches ← → ; clic = partie de l'équipe dans la galerie
+const lienEquipe = l => `livrees#equipe-${slugify(equipeDe(l).nom)}`;
+function defilementHTML(photos) {
+  const diapos = photos.map((l, k) => `<a class="defil-diapo${k ? '' : ' on'}" href="${lienEquipe(l)}"${k ? ' tabindex="-1" aria-hidden="true"' : ''} draggable="false">
+      <img src="${esc(l.image)}" alt="Livrée ${esc(l.nom)} · ${esc(equipeDe(l).nom)}"${k ? ' loading="lazy"' : ''} draggable="false"></a>`).join('');
+  const nav = photos.length > 1 ? `<div class="defil-nav">
+      <button type="button" class="defil-fleche" data-defil="-1" aria-label="Livrée précédente">‹</button>
+      <span class="defil-points">${photos.map((_, k) => `<button type="button" data-aller="${k}" aria-label="Livrée ${k + 1} sur ${photos.length}"${k ? '' : ' aria-current="true"'}></button>`).join('')}</span>
+      <button type="button" class="defil-fleche" data-defil="1" aria-label="Livrée suivante">›</button></div>` : '';
+  return `<div class="defil" role="region" aria-roledescription="carrousel" aria-label="Dernières livrées" tabindex="0">
+    <div class="defil-vue">${diapos}</div>
+    <div class="defil-bas"><a class="defil-legende" href="${lienEquipe(photos[0])}"></a>${nav}</div>
+  </div>`;
+}
+function brancherDefilement(boite) {
+  if (!boite) return;
+  const diapos = [...boite.querySelectorAll('.defil-diapo')], points = [...boite.querySelectorAll('[data-aller]')];
+  const legende = boite.querySelector('.defil-legende'), photos = LIVREES.filter(l => l.image).slice(0, 12);
+  let i = 0, minuteur = null, pause = false;
+  const montrer = k => {
+    i = (k + diapos.length) % diapos.length;
+    diapos.forEach((d, n) => { d.classList.toggle('on', n === i); d.toggleAttribute('aria-hidden', n !== i); d.tabIndex = n === i ? 0 : -1; });
+    points.forEach((p, n) => (n === i ? p.setAttribute('aria-current', 'true') : p.removeAttribute('aria-current')));
+    const l = photos[i], e = equipeDe(l);
+    legende.href = lienEquipe(l);
+    legende.innerHTML = `<b>${esc(l.nom)}</b><span>${[e.nom, l.voiture].filter(Boolean).map(esc).join(' · ')}</span><em>Voir l'équipe →</em>`;
+  };
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const relancer = () => { clearInterval(minuteur); if (diapos.length > 1 && !calme) minuteur = setInterval(() => { if (!pause && !document.hidden) montrer(i + 1); }, 5000); };
+  montrer(0); relancer();
+  boite.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-defil], [data-aller]'); if (!b) return;
+    montrer(b.dataset.aller != null ? Number(b.dataset.aller) : i + Number(b.dataset.defil)); relancer();
+  });
+  boite.addEventListener('keydown', ev => {
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    montrer(i + (ev.key === 'ArrowRight' ? 1 : -1)); relancer(); ev.preventDefault();
+  });
+  // pause quand la souris est dessus ou qu'on navigue au clavier dedans
+  boite.addEventListener('mouseenter', () => (pause = true));
+  boite.addEventListener('mouseleave', () => (pause = false));
+  boite.addEventListener('focusin', () => (pause = true));
+  boite.addEventListener('focusout', () => (pause = false));
+  // glisser (doigt ou souris) : change de photo sans ouvrir le lien
+  const vue = boite.querySelector('.defil-vue');
+  let x0 = null, glisse = false;
+  vue.addEventListener('pointerdown', ev => { x0 = ev.clientX; glisse = false; });
+  vue.addEventListener('pointerup', ev => {
+    if (x0 == null) return;
+    const dx = ev.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40 && diapos.length > 1) { glisse = true; montrer(i + (dx < 0 ? 1 : -1)); relancer(); }
+  });
+  vue.addEventListener('click', ev => { if (glisse) { ev.preventDefault(); glisse = false; } }, true);
+}
+
 function afficherContenu() {
   sansPlanter('accueil', afficherAccueil);
   sansPlanter('équipes', afficherEquipes);
@@ -276,8 +332,13 @@ function afficherContenu() {
 }
 function afficherAccueil() {
   // visuel de l'accueil
+  // haut de l'accueil : les photos des livrées défilent (sinon la voiture dessinée de la première livrée)
   const hero = document.getElementById('hero-car');
-  if (hero && LIVREES[0]) hero.innerHTML = sansPlanter('visuel', () => (LIVREES[0].image ? `<img src="${esc(LIVREES[0].image)}" alt="">` : voitureSVG(LIVREES[0])));
+  if (hero && LIVREES[0]) {
+    const photos = LIVREES.filter(l => l.image).slice(0, 12);
+    if (photos.length) { hero.innerHTML = defilementHTML(photos); sansPlanter('défilement', () => brancherDefilement(hero.querySelector('.defil'))); }
+    else hero.innerHTML = sansPlanter('visuel', () => voitureSVG(LIVREES[0]));
+  }
 
   // sélection de l'accueil
   const vedettes = document.getElementById('vedettes');
