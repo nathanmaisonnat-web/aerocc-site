@@ -100,8 +100,8 @@ section{padding:80px 0}
 .defil-points{display:flex;gap:5px}
 .defil-points button{width:16px;height:3px;padding:0;border:0;background:var(--ligne);cursor:pointer;transition:background-color .2s,width .2s}
 .defil-points button[aria-current="true"]{width:26px;background:var(--rouge)}
-.hero .defil-note{position:relative;display:flex;align-items:flex-start;gap:6px;max-width:none;margin:0 8% 12px 0;font-size:12px;line-height:1.45;color:var(--gris)}
-.hero .defil-note svg{width:14px;height:14px;flex:none;margin-top:1px}
+.hero .defil-note{position:relative;display:flex;align-items:center;gap:6px;max-width:none;margin:0 0 10px 8%;font-size:11.5px;line-height:1;letter-spacing:.02em;color:var(--gris);white-space:nowrap}
+.hero .defil-note svg{width:13px;height:13px;flex:none}
 @media (prefers-reduced-motion:reduce){.defil-diapo{transition:none}.defil-legende em .fleche{animation:none}}
 .bandeau{background:var(--noir);color:#fff;margin-top:64px}
 .bandeau .wrap{display:grid;grid-template-columns:repeat(3,1fr)}
