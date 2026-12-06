@@ -107,11 +107,11 @@ input[type=color]{height:46px;padding:4px}
 .a-envoi{display:grid;place-items:center;aspect-ratio:16/9;font-size:13px;color:var(--gris);border-style:dashed}
 /* onglet Twitch */
 .a-twitch{display:grid;gap:22px;max-width:720px}
-.a-statut{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;background:#fff;border:1px solid var(--ligne);font-size:14px}
-.a-statut a{color:var(--noir)}
+.a-live-etat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;background:#fff;border:1px solid var(--ligne);font-size:14px}
+.a-live-etat a{color:var(--noir)}
 .a-point{width:10px;height:10px;border-radius:50%;background:#bdbdbd;flex:none}
-.a-statut.en-live{border-color:var(--rouge)}
-.a-statut.en-live .a-point{background:var(--rouge);box-shadow:0 0 0 4px rgba(255,31,73,.18)}
+.a-live-etat.en-live{border-color:var(--rouge)}
+.a-live-etat.en-live .a-point{background:var(--rouge);box-shadow:0 0 0 4px rgba(255,31,73,.18)}
 .a-fichier{position:relative;overflow:hidden}
 .a-fichier input{position:absolute;inset:0;opacity:0;cursor:pointer}
 
@@ -131,4 +131,53 @@ input[type=color]{height:46px;padding:4px}
   .a-livree .a-boutons,.a-equipe .a-boutons{width:100%;justify-content:flex-end}
   .a-vignette{width:84px}
   .a-connexion{padding:30px 22px}
+}
+
+/* =====================================================================
+   MODE SOMBRE DU PANEL (le site public reste clair)
+   Les couleurs du site sont redéfinies pour body.admin, puis les fonds blancs écrits en dur sont remplacés.
+   ===================================================================== */
+body.admin{
+  --noir:#ECEDEF;        /* texte principal */
+  --blanc:#0E0F12;       /* fond de page */
+  --surface:#16181C;     /* cartes, listes, champs */
+  --surface-2:#1D2025;
+  --gris:#9AA0AA;
+  --gris-clair:#1D2025;
+  --ligne:#2A2E35;
+  color-scheme:dark;
+  background:var(--blanc);color:var(--noir)
+}
+body.admin header{background:rgba(14,15,18,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.admin .a-connexion,body.admin .a-onglets,body.admin .a-filtres button,body.admin .a-vide,body.admin .a-ligne,
+body.admin .a-icone,body.admin .a-boite,body.admin .a-photo-item figcaption,body.admin .a-live-etat{background:var(--surface)}
+body.admin .a-ligne:hover{border-color:#3A3F47}
+body.admin .a-vide,body.admin .a-photo-apercu{border-color:var(--ligne)}
+body.admin .a-icone:disabled{color:#4A4E56}
+body.admin .a-icone:hover:not(:disabled){border-color:var(--noir)}
+/* éléments « remplis de noir » : texte foncé sur fond clair */
+body.admin .a-filtres button[aria-pressed="true"],body.admin .a-statut[data-statut="en cours"]{color:#111}
+body.admin .btn.noir{color:#111}
+body.admin .btn.contour:hover{color:#111}
+body.admin .btn.a-danger{color:#FF6B81;border-color:#FF6B81}
+body.admin .btn.a-danger:hover:not(:disabled){background:#FF6B81;border-color:#FF6B81;color:#111}
+body.admin .a-msg.erreur,body.admin .a-connexion .a-msg.erreur{color:#FF6B81}
+/* champs */
+body.admin input,body.admin select,body.admin textarea{background:var(--surface);border-color:#33373F;color:var(--noir)}
+body.admin input::placeholder,body.admin textarea::placeholder{color:#6B7079}
+body.admin select option{background:var(--surface);color:var(--noir)}
+body.admin input[type=checkbox]{accent-color:var(--rouge)}
+/* panneau latéral, messages, notifications */
+body.admin .a-boite{box-shadow:-20px 0 60px rgba(0,0,0,.6)}
+body.admin .a-message{background:rgba(255,31,73,.08)}
+body.admin .a-toast{background:#23262C;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+body.admin .a-photo-item{border-color:var(--ligne)}
+body.admin .a-live-etat.en-live .a-point{box-shadow:0 0 0 4px rgba(255,31,73,.28)}
+/* corrections du mode sombre */
+body.admin .a-filtres button[aria-pressed="true"]{background:var(--noir);border-color:var(--noir);color:#111}
+body.admin .initiales{box-shadow:inset 0 0 0 1px #3A3F47}
+/* téléphone : les 4 onglets tiennent sur une ligne */
+@media (max-width:520px){
+  .a-onglets [data-onglet]{flex:1 1 auto;padding-left:6px;padding-right:6px;font-size:10.5px;letter-spacing:.06em}
+  .a-onglets .pastille{margin-left:3px}
 }

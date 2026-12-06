@@ -403,7 +403,7 @@ async function vueTwitch() {
   const depuis = live.live && live.depuis ? new Date(live.depuis).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   vue.innerHTML = `
     <div class="a-twitch">
-      <div class="a-statut ${live.live ? 'en-live' : ''}"><span class="a-point" aria-hidden="true"></span>
+      <div class="a-live-etat ${live.live ? 'en-live' : ''}"><span class="a-point" aria-hidden="true"></span>
         ${!r.login ? 'Aucune chaîne Twitch enregistrée.' : live.live ? `<b>En live depuis ${depuis}</b>${live.titre ? ` · ${esc(live.titre)}` : ''}` : `Hors ligne · <a href="${esc(live.url)}" target="_blank" rel="noopener">twitch.tv/${esc(r.login)}</a>`}</div>
       <form class="a-form" id="form-twitch">
         <label>Lien de ta chaîne Twitch<input name="lien" maxlength="120" value="${esc(r.login ? 'https://www.twitch.tv/' + r.login : '')}" placeholder="https://www.twitch.tv/tonpseudo"></label>
