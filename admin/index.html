@@ -7,10 +7,10 @@
 <title>Panel — Aero CC Design</title>
 <link rel="icon" href="../images/favicon.png">
 <link rel="preload" href="../fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="../styles.css?v=13">
-<link rel="stylesheet" href="admin.css?v=4">
-<script src="../livrees.js?v=15" defer></script>
-<script src="admin.js?v=4" defer></script>
+<link rel="stylesheet" href="../styles.css?v=14">
+<link rel="stylesheet" href="admin.css?v=5">
+<script src="../livrees.js?v=16" defer></script>
+<script src="admin.js?v=5" defer></script>
 </head>
 <body class="admin">
 <header>
@@ -43,10 +43,12 @@
       <button type="button" role="tab" data-onglet="demandes" aria-selected="true">Demandes <span class="pastille" id="nb-nouvelles" hidden></span></button>
       <button type="button" role="tab" data-onglet="livrees" aria-selected="false">Livrées</button>
       <button type="button" role="tab" data-onglet="equipes" aria-selected="false">Équipes</button>
+      <button type="button" role="tab" data-onglet="twitch" aria-selected="false">Twitch</button>
     </nav>
     <div class="a-vue" id="vue-demandes"></div>
     <div class="a-vue" id="vue-livrees" hidden></div>
     <div class="a-vue" id="vue-equipes" hidden></div>
+    <div class="a-vue" id="vue-twitch" hidden></div>
   </section>
 </main>
 

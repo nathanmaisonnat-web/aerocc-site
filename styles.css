@@ -131,6 +131,26 @@ html.zoom-ouvert{overflow:hidden}
 .zoom figcaption span{display:block;margin-top:8px;max-width:70ch;color:#bdbdbd;font-size:15px;letter-spacing:0;text-transform:none}
 .zoom-fermer{position:absolute;top:12px;right:20px;background:none;border:0;color:#fff;font:var(--xlight) 46px/1 var(--police);cursor:pointer}
 .zoom-fermer:hover{color:var(--rouge)}
+.zoom-compte{font-weight:600;color:#fff}
+.zoom-nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:30px;line-height:1;cursor:pointer;transition:background-color .2s,border-color .2s}
+.zoom-nav:hover{background:var(--rouge);border-color:var(--rouge)}
+.zoom-nav.prec{left:max(12px,2vw)}.zoom-nav.suiv{right:max(12px,2vw)}
+@media (max-width:640px){.zoom-nav{width:42px;height:42px;font-size:24px;top:auto;bottom:16px;transform:none}}
+/* plusieurs photos : badge sur la carte */
+.nb-photos{position:absolute;right:10px;bottom:10px;z-index:3;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;font-size:12px;font-weight:600;line-height:1;color:#fff;background:rgba(17,17,17,.72);pointer-events:none}
+.nb-photos svg{width:14px;height:14px}
+/* en live sur Twitch : bandeau de l'accueil */
+.en-live{display:inline-flex;align-items:center;gap:12px;max-width:100%;margin-bottom:22px;padding:10px 14px 10px 12px;background:var(--noir);color:#fff;text-decoration:none;box-shadow:0 10px 24px -14px rgba(0,0,0,.6);transition:transform .2s,box-shadow .2s}
+.en-live:hover{transform:translateY(-2px);box-shadow:0 14px 28px -14px rgba(145,70,255,.8)}
+.en-live-point{position:relative;width:10px;height:10px;flex:none;border-radius:50%;background:var(--rouge)}
+.en-live-point::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--rouge);animation:live-pulse 1.6s ease-out infinite}
+@keyframes live-pulse{0%{transform:scale(1);opacity:.75}100%{transform:scale(2.8);opacity:0}}
+.en-live-texte{display:flex;flex-direction:column;gap:2px;min-width:0}
+.en-live-texte b{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.en-live-texte span{font-size:13px;color:#cfcfcf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34ch}
+.en-live-voir{display:inline-flex;align-items:center;gap:6px;flex:none;margin-left:6px;padding-left:12px;border-left:1px solid rgba(255,255,255,.2);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bf94ff}
+.en-live-voir svg{width:14px;height:14px;animation:cta-fleche 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.en-live-point::after,.en-live-voir svg{animation:none}}
 @keyframes zoom-fondu{from{opacity:0}to{opacity:1}}
 .carte .infos{padding:18px 18px 20px;display:flex;flex-direction:column;gap:4px;flex:1}
 .carte h3{font-size:17px;font-weight:var(--light);text-transform:uppercase;letter-spacing:.06em}

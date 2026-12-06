@@ -8,6 +8,7 @@ const DISCORD_INVITE = '';
 const API_COMMANDE = '/api/aerocc/commande';
 const API_INFOS = '/api/aerocc/infos';
 const API_CONTENU = '/api/aerocc/contenu'; // équipes et livrées gérées depuis le panel /admin/
+const API_LIVE = '/api/aerocc/live';       // en live sur Twitch ? (bandeau de l'accueil)
 
 /* =====================================================================
    TARIFS : prix PAR VOITURE selon le nombre de voitures de la commande.
@@ -151,9 +152,12 @@ function groupesParEquipe() {
   return [...groupes.values()].sort((a, b) => ordre(a.e.nom) - ordre(b.e.nom));
 }
 
+// toutes les photos d'une livrée (la 1re = principale)
+const photosDe = l => [...new Set([l.image, ...(Array.isArray(l.images) ? l.images : [])].filter(x => typeof x === 'string' && x))];
 function carteHTML(l) {
   const e = equipeDe(l);
-  const visuel = l.image ? `<button type="button" class="zoom-btn" data-zoom="${esc(l.image)}" data-titre="${esc([l.nom, e.nom, l.voiture, l.numero != null && l.numero !== '' ? '#' + l.numero : ''].filter(Boolean).join(' · '))}" data-desc="${esc(l.description || '')}" aria-label="Agrandir la livrée ${esc(l.nom)}"></button><img src="${esc(l.image)}" alt="Livrée ${esc(l.nom)}" loading="lazy">` : voitureSVG(l);
+  const photos = photosDe(l);
+  const visuel = l.image ? `${photos.length > 1 ? `<span class="nb-photos" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg>${photos.length}</span>` : ''}<button type="button" class="zoom-btn" data-zoom="${esc(l.image)}" data-photos="${esc(photos.join('|'))}" data-titre="${esc([l.nom, e.nom, l.voiture, l.numero != null && l.numero !== '' ? '#' + l.numero : ''].filter(Boolean).join(' · '))}" data-desc="${esc(l.description || '')}" aria-label="Agrandir la livrée ${esc(l.nom)}${photos.length > 1 ? ` (${photos.length} photos)` : ''}"></button><img src="${esc(l.image)}" alt="Livrée ${esc(l.nom)}" loading="lazy">` : voitureSVG(l);
   return `<article class="carte${l.image ? ' photo' : ''}">
     <div class="visuel">${logoEquipe(e, 'badge-eq')}${visuel}</div>
     <div class="infos">
@@ -224,19 +228,55 @@ function dessinerDevis(devis) {
     ${suivant ? `<p class="v-astuce">Plus que ${pluriel(suivant.de - n, 'voiture')} pour passer à ${euros(suivant.prix)} par voiture.</p>` : ''}`;
 }
 
-/* ---------- Visionneuse : une livrée en grand ---------- */
-function zoom(src, titre, retour, desc) {
+/* ---------- Visionneuse : une livrée en grand (plusieurs photos : flèches, clavier, glisser) ---------- */
+function zoom(photos, titre, retour, desc) {
+  let k = 0;
   const v = document.createElement('div');
   v.className = 'zoom'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true'); v.setAttribute('aria-label', titre);
-  v.innerHTML = `<figure><img src="${esc(src)}" alt="Livrée ${esc(titre)}"><figcaption>${esc(titre)}${desc ? `<span>${esc(desc)}</span>` : ''}</figcaption></figure><button type="button" class="zoom-fermer" aria-label="Fermer">×</button>`;
+  const plusieurs = photos.length > 1;
+  v.innerHTML = `<figure><img src="" alt=""><figcaption>${esc(titre)}${plusieurs ? '<b class="zoom-compte"></b>' : ''}${desc ? `<span>${esc(desc)}</span>` : ''}</figcaption></figure>
+    ${plusieurs ? '<button type="button" class="zoom-nav prec" aria-label="Photo précédente">‹</button><button type="button" class="zoom-nav suiv" aria-label="Photo suivante">›</button>' : ''}
+    <button type="button" class="zoom-fermer" aria-label="Fermer">×</button>`;
+  const img = v.querySelector('img');
+  const montrer = n => {
+    k = (n + photos.length) % photos.length;
+    img.src = photos[k]; img.alt = `Livrée ${titre}${plusieurs ? ` · photo ${k + 1} sur ${photos.length}` : ''}`;
+    if (plusieurs) v.querySelector('.zoom-compte').textContent = ` · ${k + 1} / ${photos.length}`;
+  };
   const fermer = () => { v.remove(); document.documentElement.classList.remove('zoom-ouvert'); removeEventListener('keydown', touche); retour?.focus(); };
-  const touche = e => { if (e.key === 'Escape') fermer(); };
-  v.addEventListener('click', e => { if (e.target === v || e.target.closest('.zoom-fermer')) fermer(); });
+  const touche = e => {
+    if (e.key === 'Escape') fermer();
+    else if (plusieurs && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) montrer(k + (e.key === 'ArrowRight' ? 1 : -1));
+  };
+  v.addEventListener('click', e => {
+    if (e.target.closest('.zoom-nav')) return montrer(k + (e.target.closest('.suiv') ? 1 : -1));
+    if (e.target === v || e.target.closest('.zoom-fermer')) fermer();
+  });
+  let x0 = null;
+  v.addEventListener('pointerdown', e => { x0 = e.clientX; });
+  v.addEventListener('pointerup', e => { if (x0 != null && plusieurs && Math.abs(e.clientX - x0) > 50) montrer(k + (e.clientX < x0 ? 1 : -1)); x0 = null; });
   addEventListener('keydown', touche);
+  montrer(0);
   document.body.appendChild(v); document.documentElement.classList.add('zoom-ouvert');
   v.querySelector('.zoom-fermer').focus();
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-zoom]'); if (b) zoom(b.dataset.zoom, b.dataset.titre, b, b.dataset.desc); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-zoom]'); if (!b) return;
+  const photos = (b.dataset.photos || b.dataset.zoom).split('|').filter(Boolean);
+  zoom(photos.length ? photos : [b.dataset.zoom], b.dataset.titre, b, b.dataset.desc);
+});
+
+/* ---------- En live sur Twitch : bandeau en haut de l'accueil (vérifié toutes les 2 minutes) ---------- */
+async function bandeauLive() {
+  const hero = document.querySelector('.hero .hero-grid > div:first-child'); if (!hero) return;
+  let j = {};
+  try { j = await fetch(API_LIVE, { cache: 'no-store' }).then(r => (r.ok ? r.json() : {})); } catch {}
+  let el = document.getElementById('en-live');
+  if (!j.live || !/^https:\/\/www\.twitch\.tv\/[a-z0-9_]+$/.test(j.url || '')) { el?.remove(); return; }
+  if (!el) { el = document.createElement('a'); el.id = 'en-live'; el.className = 'en-live'; el.target = '_blank'; el.rel = 'noopener'; hero.prepend(el); }
+  el.href = j.url;
+  el.innerHTML = `<span class="en-live-point" aria-hidden="true"></span><span class="en-live-texte"><b>En live sur Twitch</b>${j.titre ? `<span>${esc(j.titre)}</span>` : ''}</span><span class="en-live-voir">Regarder<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M3 12h16M13 6l6 6-6 6"/></svg></span>`;
+}
 
 /* ---------- Liens « Rejoindre le Discord » ---------- */
 let invite = DISCORD_INVITE;
@@ -258,7 +298,7 @@ async function chargerContenu() {
       const texte = v => (v == null ? '' : String(v).trim());
       const equipes = j.equipes.filter(e => e && typeof e === 'object' && texte(e.nom)).map(e => ({ ...e, nom: texte(e.nom), logo: texte(e.logo) }));
       const livrees = j.livrees.filter(l => l && typeof l === 'object' && texte(l.nom))
-        .map(l => ({ ...l, nom: texte(l.nom), voiture: texte(l.voiture), equipe: texte(l.equipe), image: texte(l.image), description: texte(l.description), numero: texte(l.numero) }));
+        .map(l => ({ ...l, nom: texte(l.nom), voiture: texte(l.voiture), equipe: texte(l.equipe), image: texte(l.image), images: Array.isArray(l.images) ? l.images.map(texte).filter(Boolean) : undefined, description: texte(l.description), numero: texte(l.numero) }));
       EQUIPES.splice(0, EQUIPES.length, ...equipes); LIVREES.splice(0, LIVREES.length, ...livrees);
     }
   } catch (err) { console.error('Contenu du site :', err); }
@@ -396,6 +436,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   chargerContenu().then(afficherContenu);
+  if (document.getElementById('hero-car')) { bandeauLive(); setInterval(bandeauLive, 2 * 60e3); }
 
   // tarifs de l'accueil
   const tarifs = document.getElementById('tarifs');

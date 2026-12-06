@@ -65,11 +65,11 @@ function brancherConnexion() {
 /* ---------- onglets ---------- */
 function dessiner() {
   document.querySelectorAll('.a-onglets [data-onglet]').forEach(b => b.setAttribute('aria-selected', b.dataset.onglet === etat.onglet));
-  for (const o of ['demandes', 'livrees', 'equipes']) $(`vue-${o}`).hidden = o !== etat.onglet;
+  for (const o of ['demandes', 'livrees', 'equipes', 'twitch']) $(`vue-${o}`).hidden = o !== etat.onglet;
   const n = etat.demandes.filter(d => d.statut === 'nouveau').length;
   $('nb-nouvelles').hidden = !n; $('nb-nouvelles').textContent = n;
   pourAffichage();
-  ({ demandes: vueDemandes, livrees: vueLivrees, equipes: vueEquipes })[etat.onglet]();
+  ({ demandes: vueDemandes, livrees: vueLivrees, equipes: vueEquipes, twitch: vueTwitch })[etat.onglet]();
 }
 
 /* =====================================================================
@@ -208,6 +208,38 @@ function champPhoto(zone, valeur, logo, fond) {
   return { valeur: () => actuel, montrer };
 }
 
+// plusieurs photos : vignettes à réordonner (← →) ou retirer (✕) ; ajout de plusieurs fichiers d'un coup
+function champPhotos(zone, depart) {
+  const boite = zone.querySelector('.a-photos'), liste = boite.querySelector('.a-photos-liste'), input = boite.querySelector('input[type=file]');
+  let photos = [...depart], envoi = '';
+  const dessinerPhotos = () => {
+    liste.innerHTML = photos.map((u, k) => `<figure class="a-photo-item">
+        <img src="${esc(chemin(u))}" alt="Photo ${k + 1}">${k === 0 ? '<em>Principale</em>' : ''}
+        <figcaption><button type="button" class="a-icone" data-ph="gauche" data-k="${k}" title="Avancer"${k ? '' : ' disabled'}>←</button><button type="button" class="a-icone" data-ph="droite" data-k="${k}" title="Reculer"${k < photos.length - 1 ? '' : ' disabled'}>→</button><button type="button" class="a-icone a-danger" data-ph="retirer" data-k="${k}" title="Retirer">✕</button></figcaption>
+      </figure>`).join('') + (envoi ? `<div class="a-photo-item a-envoi"><span>${esc(envoi)}</span></div>` : '') + (!photos.length && !envoi ? '<p class="a-gris">Aucune photo : une voiture dessinée sera affichée.</p>' : '');
+  };
+  liste.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-ph]'); if (!b) return;
+    const k = Number(b.dataset.k);
+    if (b.dataset.ph === 'retirer') photos.splice(k, 1);
+    else { const j = k + (b.dataset.ph === 'gauche' ? -1 : 1); [photos[k], photos[j]] = [photos[j], photos[k]]; }
+    dessinerPhotos();
+  });
+  input.addEventListener('change', async () => {
+    const fichiers = [...input.files].slice(0, Math.max(0, 10 - photos.length));
+    if (input.files.length > fichiers.length) toast('10 photos maximum par livrée.', true);
+    input.value = '';
+    for (const [n, f] of fichiers.entries()) {
+      envoi = `Envoi ${n + 1} / ${fichiers.length}…`; dessinerPhotos();
+      try { photos.push(await envoyerImage(f, false)); } catch (e) { toast(e.message, true); }
+    }
+    envoi = ''; dessinerPhotos();
+    if (fichiers.length) toast('Photos envoyées : pense à enregistrer.');
+  });
+  dessinerPhotos();
+  return { valeurs: () => [...photos] };
+}
+
 /* ---------- livrées ---------- */
 function vueLivrees() {
   const L = etat.contenu.livrees;
@@ -217,7 +249,7 @@ function vueLivrees() {
     ${L.length ? `<div class="a-liste">${L.map((l, k) => `
       <div class="a-ligne a-livree">
         <span class="a-vignette">${l.image ? `<img src="${esc(chemin(l.image))}" alt="" loading="lazy">` : voitureSVG(l)}</span>
-        <span class="a-princ"><b>${esc(l.nom)}${k === 0 ? ' <em>accueil</em>' : ''}</b><small>${[l.equipe, l.voiture, l.numero ? '#' + l.numero : ''].filter(Boolean).map(esc).join(' · ')}${l.image ? '' : ' · exemple sans photo'}</small></span>
+        <span class="a-princ"><b>${esc(l.nom)}${k === 0 ? ' <em>accueil</em>' : ''}</b><small>${[l.equipe, l.voiture, l.numero ? '#' + l.numero : ''].filter(Boolean).map(esc).join(' · ')}${l.image ? ((l.images || []).length > 1 ? ` · ${l.images.length} photos` : '') : ' · exemple sans photo'}</small></span>
         <span class="a-boutons">
           <button type="button" class="a-icone${l.vedette ? ' actif' : ''}" data-action="vedette" data-k="${k}" title="Afficher sur l’accueil" aria-pressed="${!!l.vedette}">★</button>
           <button type="button" class="a-icone" data-action="monter" data-k="${k}" title="Monter"${k ? '' : ' disabled'}>↑</button>
@@ -235,11 +267,10 @@ function formLivree(k) {
     <span class="tag">${k == null ? 'Nouvelle livrée' : 'Modifier la livrée'}</span>
     <h2 id="panneau-titre">${k == null ? 'Ajouter une livrée' : esc(l.nom)}</h2>
     <form class="a-form">
-      <div class="a-photo">
-        <span class="a-etiquette">Photo de la livrée (capture 16:9 conseillée)</span>
-        <div class="a-photo-apercu large"></div>
-        <div class="a-actions"><label class="btn contour a-petit a-fichier">Choisir une photo<input type="file" accept="image/png,image/jpeg,image/webp"></label>
-        ${l.image ? '<button type="button" class="btn contour a-petit" data-action="retirer-photo">Retirer</button>' : ''}</div>
+      <div class="a-photos">
+        <span class="a-etiquette">Photos de la livrée · la 1<sup>re</sup> est la photo principale (16:9 conseillé, 10 max)</span>
+        <div class="a-photos-liste"></div>
+        <div class="a-actions"><label class="btn contour a-petit a-fichier">Ajouter des photos<input type="file" accept="image/png,image/jpeg,image/webp" multiple></label></div>
       </div>
       <label>Nom de la livrée<input name="nom" required maxlength="60" value="${esc(l.nom)}" placeholder="Ex. EDS Endurance"></label>
       <div class="a-grille2">
@@ -256,11 +287,13 @@ function formLivree(k) {
       </div>
     </form>`);
   const zone = $('panneau-contenu'), form = zone.querySelector('form');
-  const photo = champPhoto(zone, l.image, false);
+  const photos = champPhotos(zone, l.images && l.images.length ? l.images : (l.image ? [l.image] : []));
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
     const f = form.elements;
-    const nouvelle = { ...l, nom: f.nom.value.trim(), equipe: f.equipe.value, numero: f.numero.value.trim().replace(/^#/, ''), voiture: f.voiture.value.trim(), description: f.description.value.trim(), image: photo.valeur(), vedette: f.vedette.checked };
+    const nouvelle = { ...l, nom: f.nom.value.trim(), equipe: f.equipe.value, numero: f.numero.value.trim().replace(/^#/, ''), voiture: f.voiture.value.trim(), description: f.description.value.trim(), images: photos.valeurs(), vedette: f.vedette.checked };
+    nouvelle.image = nouvelle.images[0] || '';
+    if (nouvelle.images.length < 2) delete nouvelle.images;
     if (!nouvelle.numero) delete nouvelle.numero;
     if (!nouvelle.vedette) delete nouvelle.vedette;
     if (nouvelle.image) { delete nouvelle.motif; }
@@ -360,6 +393,50 @@ function fermerPanneau() {
   retourFocus?.focus?.();
 }
 
+/* =====================================================================
+   TWITCH : chaîne, annonces de live sur Discord, bandeau « En live » du site
+   ===================================================================== */
+async function vueTwitch() {
+  const vue = $('vue-twitch');
+  if (!etat.twitch) { vue.innerHTML = '<p class="a-gris">Chargement…</p>'; try { etat.twitch = await api('/twitch'); } catch (e) { vue.innerHTML = `<p class="a-vide">${esc(e.message)}</p>`; return; } }
+  const { reglages: r, etat: live, salons } = etat.twitch;
+  const depuis = live.live && live.depuis ? new Date(live.depuis).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  vue.innerHTML = `
+    <div class="a-twitch">
+      <div class="a-statut ${live.live ? 'en-live' : ''}"><span class="a-point" aria-hidden="true"></span>
+        ${!r.login ? 'Aucune chaîne Twitch enregistrée.' : live.live ? `<b>En live depuis ${depuis}</b>${live.titre ? ` · ${esc(live.titre)}` : ''}` : `Hors ligne · <a href="${esc(live.url)}" target="_blank" rel="noopener">twitch.tv/${esc(r.login)}</a>`}</div>
+      <form class="a-form" id="form-twitch">
+        <label>Lien de ta chaîne Twitch<input name="lien" maxlength="120" value="${esc(r.login ? 'https://www.twitch.tv/' + r.login : '')}" placeholder="https://www.twitch.tv/tonpseudo"></label>
+        <label class="a-case"><input type="checkbox" name="actif"${r.actif ? ' checked' : ''}> Annoncer mes lives sur Discord</label>
+        <div class="a-grille2">
+          <label>Salon Discord des annonces<select name="salon"><option value="">— Choisir un salon —</option>${salons.map(c => `<option value="${esc(c.id)}"${c.id === r.salon ? ' selected' : ''}>#${esc(c.nom)}</option>`).join('')}</select></label>
+          <label>Mention<select name="mention">${[['aucune', 'Personne'], ['here', '@here (membres en ligne)'], ['everyone', '@everyone (tout le serveur)']].map(([v, t]) => `<option value="${v}"${v === r.mention ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        </div>
+        <div class="a-actions">
+          <button class="btn" type="submit">Enregistrer</button>
+          <button class="btn contour" type="button" data-action="twitch-test">Envoyer un test</button>
+        </div>
+        <p class="a-gris a-petit-texte">Le bot vérifie toutes les 2 minutes : l’annonce part en général 2 à 4 minutes après le début du live, et le message passe en « Live terminé » à la fin. Pendant le live, un bandeau « En live sur Twitch » s’affiche aussi en haut de l’accueil du site.</p>
+      </form>
+    </div>`;
+  const form = $('form-twitch');
+  form.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const f = form.elements, b = form.querySelector('[type=submit]');
+    if (f.actif.checked && !f.salon.value) return toast('Choisis le salon Discord où annoncer tes lives.', true);
+    b.disabled = true;
+    try {
+      const j = await api('/twitch', { lien: f.lien.value.trim(), salon: f.salon.value, mention: f.mention.value, actif: f.actif.checked });
+      Object.assign(etat.twitch, { reglages: j.reglages, etat: j.etat });
+      toast(j.reglages.actif ? 'Enregistré : tes prochains lives seront annoncés sur Discord.' : 'Enregistré.'); vueTwitch();
+    } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+  });
+  form.querySelector('[data-action="twitch-test"]').addEventListener('click', async ev => {
+    const b = ev.currentTarget; b.disabled = true;
+    try { await api('/twitch/test', {}); toast('Message de test envoyé sur Discord ✓'); } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+  });
+}
+
 /* ---------- « Poster sur Discord » : publie la livrée dans le salon des livrées du Discord ---------- */
 async function posterSurDiscord(b, l) {
   if (!l || b.disabled) return;
@@ -377,7 +454,9 @@ async function posterSurDiscord(b, l) {
 function brancherPanel() {
   document.querySelector('.a-onglets').addEventListener('click', ev => {
     const b = ev.target.closest('[data-onglet]'); if (!b) return;
-    etat.onglet = b.dataset.onglet; dessiner();
+    etat.onglet = b.dataset.onglet;
+    if (etat.onglet === 'twitch') etat.twitch = null; // état du live toujours à jour
+    dessiner();
   });
   $('ecran-panel').addEventListener('click', async ev => {
     const b = ev.target.closest('button'); if (!b) return;
