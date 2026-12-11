@@ -27,7 +27,7 @@ const VOITURES_LMU = {
   LMP3: ['Duqueine D09', 'Ginetta G61', 'Ligier JS P325'],
   LMGT3: ['Aston Martin Vantage GT3', 'BMW M4 GT3', 'Corvette Z06 GT3.R', 'Ferrari 296 GT3', 'Ford Mustang GT3', 'Lamborghini Huracán GT3', 'Lexus RC F GT3', 'McLaren 720S GT3', 'Mercedes-AMG GT3', 'Porsche 911 GT3 R'],
   GTE: ['Corvette C8.R', 'Ferrari 488 GTE', 'Porsche 911 RSR'],
-  NASCAR: ['Chevrolet Camaro ZL1', 'Ford Mustang Dark Horse', 'Toyota Camry XSE'],
+  NASCAR: ['Chevrolet Camaro ZL1'],
 };
 
 /* =====================================================================
