@@ -213,7 +213,8 @@ function dessinerDevis(devis) {
   const n = totalVoitures(), t = tarifPour(Math.max(n, 1)), suivant = TARIFS.find(x => x.de > n && n > 0);
   devis.querySelector('.v-onglets').innerHTML = Object.keys(VOITURES_LMU).map(c => {
     const k = VOITURES_LMU[c].reduce((a, v) => a + (choix.get(v) || 0), 0);
-    return `<button type="button" role="tab" data-classe="${esc(c)}" aria-selected="${c === ongletActif}">${esc(c)}${k ? `<span class="pastille">${k}</span>` : ''}</button>`;
+    const nb = VOITURES_LMU[c].length;
+    return `<button type="button" role="tab" data-classe="${esc(c)}" aria-selected="${c === ongletActif}">${esc(c)}<small>${nb} modèle${nb > 1 ? 's' : ''}</small>${k ? `<span class="pastille" aria-label="${k} choisie${k > 1 ? 's' : ''}">${k}</span>` : ''}</button>`;
   }).join('');
   devis.querySelector('.v-lignes').innerHTML = VOITURES_LMU[ongletActif].map(nom => {
     const q = choix.get(nom) || 0;
