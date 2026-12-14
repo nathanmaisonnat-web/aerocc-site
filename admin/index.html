@@ -8,9 +8,9 @@
 <link rel="icon" href="../images/favicon.png">
 <link rel="preload" href="../fonts/montserrat.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="../styles.css?v=15">
-<link rel="stylesheet" href="admin.css?v=8">
+<link rel="stylesheet" href="admin.css?v=9">
 <script src="../livrees.js?v=18" defer></script>
-<script src="admin.js?v=6" defer></script>
+<script src="admin.js?v=7" defer></script>
 </head>
 <body class="admin">
 <header>
@@ -40,12 +40,14 @@
       <div class="a-actions"><a class="a-lien" href="../" target="_blank" rel="noopener">Voir le site ↗</a>
       <button class="btn cta a-petit" type="button" id="publier">Mettre à jour le site</button></div></div>
     <nav class="a-onglets" role="tablist" aria-label="Sections du panel">
-      <button type="button" role="tab" data-onglet="demandes" aria-selected="true">Demandes <span class="pastille" id="nb-nouvelles" hidden></span></button>
+      <button type="button" role="tab" data-onglet="suivi" aria-selected="true">Suivi</button>
+      <button type="button" role="tab" data-onglet="demandes" aria-selected="false">Demandes <span class="pastille" id="nb-nouvelles" hidden></span></button>
       <button type="button" role="tab" data-onglet="livrees" aria-selected="false">Livrées</button>
       <button type="button" role="tab" data-onglet="equipes" aria-selected="false">Équipes</button>
       <button type="button" role="tab" data-onglet="twitch" aria-selected="false">Twitch</button>
     </nav>
-    <div class="a-vue" id="vue-demandes"></div>
+    <div class="a-vue" id="vue-suivi"></div>
+    <div class="a-vue" id="vue-demandes" hidden></div>
     <div class="a-vue" id="vue-livrees" hidden></div>
     <div class="a-vue" id="vue-equipes" hidden></div>
     <div class="a-vue" id="vue-twitch" hidden></div>

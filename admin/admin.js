@@ -4,7 +4,7 @@
    Utilise les outils de ../livrees.js (esc, carteHTML, logoEquipe, VOITURES_LMU, TARIFS…).
    ===================================================================== */
 const API = '/api/aerocc/admin';
-const etat = { contenu: null, demandes: [], statuts: [], onglet: 'demandes', filtre: 'actives', moi: '' };
+const etat = { contenu: null, demandes: [], statuts: [], etapes: null, paiements: null, onglet: 'suivi', filtre: 'actives', recherche: '', moi: '' };
 const $ = id => document.getElementById(id);
 const copie = o => JSON.parse(JSON.stringify(o));
 const STATUTS_FINIS = ['terminé', 'refusé'];
@@ -43,7 +43,7 @@ function ecran(nom) {
 async function demarrer() {
   try {
     const moi = await api('/moi');
-    etat.moi = moi.nom; etat.statuts = moi.statuts;
+    etat.moi = moi.nom; etat.statuts = moi.statuts; etat.etapes = moi.etapes || null; etat.paiements = moi.paiements || null;
     $('nom-moi').textContent = moi.nom;
     const [contenu, d] = await Promise.all([api('/contenu'), api('/demandes')]);
     // premier passage : on part du contenu actuel du site
@@ -65,55 +65,130 @@ function brancherConnexion() {
 /* ---------- onglets ---------- */
 function dessiner() {
   document.querySelectorAll('.a-onglets [data-onglet]').forEach(b => b.setAttribute('aria-selected', b.dataset.onglet === etat.onglet));
-  for (const o of ['demandes', 'livrees', 'equipes', 'twitch']) $(`vue-${o}`).hidden = o !== etat.onglet;
-  const n = etat.demandes.filter(d => d.statut === 'nouveau').length;
-  $('nb-nouvelles').hidden = !n; $('nb-nouvelles').textContent = n;
+  for (const o of ['suivi', 'demandes', 'livrees', 'equipes', 'twitch']) $(`vue-${o}`).hidden = o !== etat.onglet;
+  majPastille();
   pourAffichage();
-  ({ demandes: vueDemandes, livrees: vueLivrees, equipes: vueEquipes, twitch: vueTwitch })[etat.onglet]();
+  ({ suivi: vueSuivi, demandes: vueDemandes, livrees: vueLivrees, equipes: vueEquipes, twitch: vueTwitch })[etat.onglet]();
 }
 
 /* =====================================================================
-   DEMANDES DE DEVIS
+   DEMANDES DE DEVIS : liste, fiche complète, suivi voiture par voiture, paiement
    ===================================================================== */
+const ETAPES_DEF = ['à faire', 'en dessin', 'aperçu envoyé', 'retouches', 'livrée'];
+const etapes = () => etat.etapes || ETAPES_DEF;
+const LIVREE = () => etapes().length - 1;
+const ACTIVES = d => !STATUTS_FINIS.includes(d.statut);
+const ENGAGEES = d => ['accepté', 'terminé'].includes(d.statut);
+const aujourdhui = () => new Date().toLocaleDateString('sv-SE');
 const resumeVoitures = d => (d.voitures || []).map(v => (v.qte > 1 ? `${v.nom} ×${v.qte}` : v.nom)).join(', ');
+const avancement = d => { const s = d.suivi || []; return { faites: s.filter(l => l.etape === LIVREE()).length, total: s.length }; };
+const reste = d => (d.statut === 'refusé' || d.sujet === 'question' ? 0 : Math.max(0, (d.prixTotal || 0) - ((d.paiement && d.paiement.recu) || 0)));
+const enRetard = d => !!d.echeance && d.echeance < aujourdhui() && ACTIVES(d);
+const dateCourte = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
+function echeanceTxt(d) {
+  if (!d.echeance) return '';
+  const j = Math.round((new Date(d.echeance + 'T12:00:00') - new Date(aujourdhui() + 'T12:00:00')) / 864e5);
+  if (!ACTIVES(d)) return `<span class="a-ech">${dateCourte(d.echeance)}</span>`;
+  return `<span class="a-ech${j < 0 ? ' retard' : j <= 3 ? ' proche' : ''}">${j < 0 ? `en retard (${-j} j)` : j === 0 ? 'aujourd’hui' : j === 1 ? 'demain' : `dans ${j} j`} · ${dateCourte(d.echeance)}</span>`;
+}
+const badgePaiement = d => {
+  if (d.sujet === 'question' || d.statut === 'refusé') return '';
+  const s = (d.paiement && d.paiement.statut) || 'non payé';
+  return `<span class="a-paye" data-p="${esc(s)}">${s === 'payé' ? '✓ payé' : s === 'acompte' ? `acompte ${prixTxt(d.paiement.recu)}` : 'non payé'}</span>`;
+};
+const barre = (f, t) => `<span class="a-barre-av" role="img" aria-label="${f} sur ${t} livrées"><i style="width:${t ? Math.round(f / t * 100) : 0}%"></i></span>`;
+
 function vueDemandes() {
-  const liste = etat.demandes.filter(d => etat.filtre === 'toutes' || (etat.filtre === 'finies' ? STATUTS_FINIS.includes(d.statut) : !STATUTS_FINIS.includes(d.statut)));
+  const q = etat.recherche.trim().toLowerCase();
+  const FILTRES = [['actives', 'À traiter', ACTIVES], ['encaisser', 'À encaisser', d => ENGAGEES(d) && reste(d) > 0], ['retard', 'En retard', enRetard], ['finies', 'Terminées', d => !ACTIVES(d)], ['toutes', 'Toutes', () => true]];
+  const f = FILTRES.find(x => x[0] === etat.filtre) || FILTRES[0];
+  const liste = etat.demandes.filter(f[2]).filter(d => !q || [d.nom, d.code, d.email, d.equipe, resumeVoitures(d), d.note].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => (b.priorite - a.priorite) || (etat.filtre === 'actives' && a.echeance && b.echeance ? a.echeance.localeCompare(b.echeance) : 0) || b.at - a.at);
+  const nb = k => etat.demandes.filter(FILTRES.find(x => x[0] === k)[2]).length;
   $('vue-demandes').innerHTML = `
     <div class="a-barre">
-      <div class="a-filtres">${[['actives', 'À traiter'], ['finies', 'Terminées'], ['toutes', 'Toutes']].map(([k, t]) => `<button type="button" data-filtre="${k}" aria-pressed="${etat.filtre === k}">${t}</button>`).join('')}</div>
-      <button type="button" class="btn contour a-petit" data-action="rafraichir">Actualiser</button>
+      <div class="a-filtres">${FILTRES.map(([k, t]) => `<button type="button" data-filtre="${k}" aria-pressed="${etat.filtre === k}">${t}${k !== 'toutes' && nb(k) ? ` <b>${nb(k)}</b>` : ''}</button>`).join('')}</div>
+      <div class="a-actions">
+        <button type="button" class="btn a-petit" data-action="nouvelle-demande">+ Ajouter une demande</button>
+        <button type="button" class="btn contour a-petit" data-action="rafraichir">Actualiser</button>
+      </div>
     </div>
-    ${liste.length ? `<div class="a-liste">${liste.map(d => `
-      <button type="button" class="a-ligne a-demande" data-code="${esc(d.code)}">
+    <input class="a-recherche" type="search" id="recherche" placeholder="Rechercher : client, code, voiture, équipe…" value="${esc(etat.recherche)}" aria-label="Rechercher une demande">
+    ${liste.length ? `<div class="a-liste">${liste.map(d => {
+      const av = avancement(d);
+      return `
+      <button type="button" class="a-ligne a-demande${enRetard(d) ? ' a-retard' : ''}" data-code="${esc(d.code)}">
         <span class="a-statut" data-statut="${esc(d.statut)}">${esc(d.statut)}</span>
-        <span class="a-princ"><b>${esc(d.nom)}</b><small>${esc(d.code)} · ${quand(d.at)}${d.ticketOuvert ? ' · <em>ticket ouvert</em>' : ''}</small></span>
-        <span class="a-droite">${d.sujet === 'question' ? 'Question' : `${d.nb} voiture${d.nb > 1 ? 's' : ''}<small>${prixTxt(d.nb * d.prixU)}</small>`}</span>
-      </button>`).join('')}</div>`
-    : `<p class="a-vide">${etat.demandes.length ? 'Rien dans cette liste.' : 'Aucune demande pour l’instant. Elles arrivent ici dès qu’un client remplit le devis du site (et tu reçois aussi un MP).'}</p>`}`;
+        <span class="a-princ"><b>${d.priorite ? '<span class="a-etoile" title="Prioritaire">★</span> ' : ''}${esc(d.nom)}${d.equipe ? ` <span class="a-gris">· ${esc(d.equipe)}</span>` : ''}</b>
+          <small>${esc(d.code)} · ${quand(d.at)}${d.manuel ? ' · ajoutée à la main' : ''}${d.ticketOuvert ? ' · <em>ticket ouvert</em>' : ''}</small>
+          ${av.total ? `<span class="a-av">${barre(av.faites, av.total)}<small>${av.faites}/${av.total} livrée${av.faites > 1 ? 's' : ''}</small>${echeanceTxt(d)}</span>` : echeanceTxt(d)}</span>
+        <span class="a-droite">${d.sujet === 'question' ? 'Question' : `${d.nb} voiture${d.nb > 1 ? 's' : ''}<small>${prixTxt(d.prixTotal)}</small>${badgePaiement(d)}`}</span>
+      </button>`;
+    }).join('')}</div>`
+    : `<p class="a-vide">${!etat.demandes.length ? 'Aucune demande pour l’instant. Elles arrivent ici dès qu’un client remplit le devis du site (et tu reçois aussi un MP).' : q ? 'Aucune demande ne correspond à ta recherche.' : 'Rien dans cette liste.'}</p>`}`;
+  const r = $('recherche');
+  r.addEventListener('input', () => { etat.recherche = r.value; const pos = r.selectionStart; vueDemandes(); const n = $('recherche'); n.focus(); n.setSelectionRange(pos, pos); });
 }
+
 function modeleReponse(d) {
   const prenom = String(d.nom).split(' ')[0];
   if (d.sujet === 'question') return `Bonjour ${prenom},\n\nMerci pour votre message !\n\n\n\nCorentin — Aero CC Design`;
-  return `Bonjour ${prenom},\n\nMerci pour votre demande ! Pour ${d.nb} livrée${d.nb > 1 ? 's' : ''} (${resumeVoitures(d)}), le prix est de ${prixTxt(d.nb * d.prixU)}.\n\nDélai : \n\nJe vous envoie un premier aperçu dès que possible et on ajuste ensemble jusqu'à ce qu'elle vous plaise.\n\nCorentin — Aero CC Design`;
+  return `Bonjour ${prenom},\n\nMerci pour votre demande ! Pour ${d.nb} livrée${d.nb > 1 ? 's' : ''} (${resumeVoitures(d)}), le prix est de ${prixTxt(d.prixTotal)}.\n\nDélai : \n\nJe vous envoie un premier aperçu dès que possible et on ajuste ensemble jusqu'à ce qu'elle vous plaise.\n\nCorentin — Aero CC Design`;
 }
-function ouvrirDemande(code) {
+// liste des voitures du jeu, par catégorie, pour ajouter une voiture à une demande
+const optionsVoitures = () => Object.entries(VOITURES_LMU).map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(v => `<option>${esc(v)}</option>`).join('')}</optgroup>`).join('') + '<option value="__autre">Autre (à écrire)…</option>';
+let prevenirClient = (() => { try { return localStorage.getItem('accPrevenir') !== 'non'; } catch { return true; } })();
+
+function ouvrirDemande(code, garder) {
   const d = etat.demandes.find(x => x.code === code); if (!d) return;
+  const boite = $('panneau').querySelector('.a-boite'), haut = garder ? boite.scrollTop : 0;
   const ticket = d.ticketOuvert ? `<a class="a-lien" href="${esc(d.ticket)}" target="_blank" rel="noopener">Ouvrir le ticket Discord ↗</a>`
-    : d.ferme ? '<span class="a-gris">Ticket fermé</span>' : '<span class="a-gris">Pas encore de ticket : le client n’a pas tapé /commande sur Discord</span>';
+    : d.ferme ? '<span class="a-gris">Ticket fermé</span>' : d.manuel ? '<span class="a-gris">Demande ajoutée à la main</span>' : '<span class="a-gris">Pas encore de ticket : le client n’a pas tapé /commande sur Discord</span>';
+  const av = avancement(d), pa = d.paiement || { statut: 'non payé', recu: 0 };
+  const estim = (d.nb || 0) * (d.prixU || 0);
   panneau(`
     <span class="tag">${d.sujet === 'question' ? 'Question' : 'Demande de devis'} · ${esc(d.code)}</span>
-    <h2 id="panneau-titre">${esc(d.nom)}</h2>
-    <p class="a-gris">${quand(d.at)}</p>
+    <h2 id="panneau-titre"><button type="button" class="a-etoile-btn${d.priorite ? ' actif' : ''}" data-act="priorite" aria-pressed="${d.priorite}" title="${d.priorite ? 'Retirer la priorité' : 'Marquer prioritaire'}">★</button> ${esc(d.nom)}</h2>
+    <p class="a-gris">${quand(d.at)} · ${({ site: 'devis du site', discord: 'Discord', mp: 'message privé', autre: 'ajoutée à la main' })[d.source] || 'devis du site'}</p>
     <div class="a-grille2">
       <label>Statut<select data-champ="statut">${etat.statuts.map(s => `<option${s === d.statut ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
-      <div class="a-info"><span>Discord</span>${ticket}</div>
+      <label>Échéance (date promise)<input type="date" data-champ="echeance" value="${esc(d.echeance)}"></label>
     </div>
+    <div class="a-info"><span>Discord</span>${ticket}</div>
+
+    ${d.sujet === 'question' ? '' : `
+    <h3>Suivi des voitures <span class="a-compte">${av.faites}/${av.total} livrée${av.faites > 1 ? 's' : ''}</span></h3>
+    ${barre(av.faites, av.total)}
+    <label class="a-case a-prevenir"><input type="checkbox" id="prevenir"${prevenirClient && d.ticketOuvert ? ' checked' : ''}${d.ticketOuvert ? '' : ' disabled'}> Prévenir le client dans son ticket Discord quand une voiture avance${d.ticketOuvert ? '' : ' (pas de ticket ouvert)'}</label>
+    <div class="a-suivi">${(d.suivi || []).map((l, k) => `
+      <div class="a-voiture${l.etape === LIVREE() ? ' faite' : ''}" data-id="${esc(l.id)}">
+        <div class="a-voiture-h"><b>${k + 1}. ${esc(l.voiture)}</b><small>${esc(classeDe(l.voiture) || 'autre')}${l.maj ? ` · ${quand(l.maj)}` : ''}</small>
+          <button type="button" class="a-icone a-mini" data-act="retirer" title="Retirer cette voiture" aria-label="Retirer ${esc(l.voiture)}">×</button></div>
+        <div class="a-etapes" role="group" aria-label="Étape de ${esc(l.voiture)}">${etapes().map((e, i) => `<button type="button" data-etape="${i}" aria-pressed="${i === l.etape}" class="${i < l.etape ? 'passe' : ''}">${esc(e)}</button>`).join('')}</div>
+        <input class="a-note-voiture" data-act="note-voiture" maxlength="300" placeholder="Note sur cette voiture (numéro, sponsors, lien de l’aperçu…)" value="${esc(l.note)}">
+      </div>`).join('') || '<p class="a-gris">Aucune voiture dans cette demande.</p>'}</div>
+    <form class="a-ajout" id="ajout-voiture">
+      <select name="voiture" aria-label="Voiture à ajouter">${optionsVoitures()}</select>
+      <input name="autre" placeholder="Nom de la voiture" maxlength="60" hidden>
+      <input name="qte" type="number" min="1" max="20" value="1" aria-label="Nombre">
+      <button class="btn contour a-petit" type="submit">+ Ajouter</button>
+    </form>
+
+    <h3>Paiement</h3>
+    <div class="a-paiement">
+      <label>Prix total (€)<input type="number" min="0" step="0.5" inputmode="decimal" data-champ="prixFinal" value="${d.prixFinal ?? ''}" placeholder="${esc(String(d.prixTotal || estim))}"></label>
+      <label>Déjà reçu (€)<input type="number" min="0" step="0.5" inputmode="decimal" data-champ="recu" value="${pa.recu || ''}" placeholder="0"></label>
+      <label>État<select data-champ="paiement">${(etat.paiements || ['non payé', 'acompte', 'payé']).map(s => `<option${s === pa.statut ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+    </div>
+    <p class="a-gris a-petit-texte">${d.prixFinal == null ? `Prix utilisé : ${prixTxt(d.prixTotal)} (${d.reponses.some(r => r.prix) ? 'dernier prix envoyé au client' : 'estimation du site'}). ` : ''}Reste à encaisser : <b class="rouge">${prixTxt(reste(d))}</b>${pa.statut !== 'payé' && d.prixTotal ? ' · <button type="button" class="a-lien-btn" data-act="tout-paye">Marquer comme payé</button>' : ''}</p>`}
+
+    <h3>Client</h3>
     <dl class="a-fiche">
-      <dt>E-mail</dt><dd><a class="a-lien" href="mailto:${esc(d.email)}">${esc(d.email)}</a></dd>
+      ${d.email ? `<dt>E-mail</dt><dd><a class="a-lien" href="mailto:${esc(d.email)}">${esc(d.email)}</a></dd>` : ''}
       ${d.equipe ? `<dt>Équipe</dt><dd>${esc(d.equipe)}</dd>` : ''}
       ${d.couleurs ? `<dt>Couleurs</dt><dd>${esc(d.couleurs)}</dd>` : ''}
       ${d.nb ? `<dt>Voitures</dt><dd>${(d.voitures || []).map(v => `${v.qte > 1 ? `<b>${v.qte} ×</b> ` : ''}${esc(v.nom)}`).join('<br>')}</dd>
-      <dt>Estimation</dt><dd>${d.nb} × ${prixTxt(d.prixU)} = <b class="rouge">${prixTxt(d.nb * d.prixU)}</b></dd>` : ''}
+      <dt>Estimation du site</dt><dd>${d.nb} × ${prixTxt(d.prixU)} = ${prixTxt(estim)}</dd>` : ''}
     </dl>
     <h3>${d.sujet === 'question' ? 'Sa question' : 'Son idée'}</h3>
     <p class="a-message">${esc(d.message)}</p>
@@ -122,16 +197,51 @@ function ouvrirDemande(code) {
     <h3>Répondre</h3>
     <form class="a-repondre">
       <label>Message<textarea name="texte" rows="9" required>${esc(modeleReponse(d))}</textarea></label>
-      <label>Prix proposé (€, facultatif)<input name="prix" type="number" min="0" step="0.5" inputmode="decimal" value="${d.nb ? d.nb * d.prixU : ''}"></label>
+      <label>Prix proposé (€, facultatif)<input name="prix" type="number" min="0" step="0.5" inputmode="decimal" value="${d.nb ? d.prixTotal : ''}"></label>
       <div class="a-actions">
         <button class="btn" type="submit" data-via="discord"${d.ticketOuvert ? '' : ' disabled title="Le client n’a pas de ticket Discord ouvert"'}>Envoyer dans son ticket Discord</button>
-        <button class="btn contour" type="submit" data-via="email">Répondre par e-mail</button>
+        <button class="btn contour" type="submit" data-via="email"${d.email ? '' : ' disabled title="Pas d’e-mail pour ce client"'}>Répondre par e-mail</button>
       </div>
       <p class="a-gris a-petit-texte">« Répondre par e-mail » ouvre ta messagerie avec le message prêt, et le note ici.</p>
-    </form>`);
+    </form>
+    ${d.journal && d.journal.length ? `<h3>Historique</h3><ul class="a-journal">${[...d.journal].reverse().map(j => `<li><small>${quand(j.at)}${j.qui ? ` · ${esc(j.qui)}` : ''}</small>${esc(j.texte)}</li>`).join('')}</ul>` : ''}
+    <div class="a-actions a-bas"><button type="button" class="btn contour a-petit a-danger" data-act="supprimer">Supprimer la demande</button></div>`, garder);
+  if (garder) boite.scrollTop = haut;
   const zone = $('panneau-contenu');
-  zone.querySelector('[data-champ="statut"]').addEventListener('change', ev => majDemande(d.code, { statut: ev.target.value }));
-  zone.querySelector('[data-champ="note"]').addEventListener('change', ev => majDemande(d.code, { note: ev.target.value }));
+  const maj = champs => majDemande(d.code, champs);
+  zone.querySelector('[data-champ="statut"]').addEventListener('change', ev => maj({ statut: ev.target.value }));
+  zone.querySelector('[data-champ="echeance"]').addEventListener('change', ev => maj({ echeance: ev.target.value }));
+  zone.querySelector('[data-champ="note"]').addEventListener('change', ev => maj({ note: ev.target.value }));
+  zone.querySelector('[data-act="priorite"]').addEventListener('click', () => maj({ priorite: !d.priorite }));
+  zone.querySelector('[data-act="supprimer"]').addEventListener('click', async () => {
+    if (!confirm(`Supprimer la demande ${d.code} de ${d.nom} ? Elle disparaît du panel (le ticket Discord n’est pas touché).`)) return;
+    try { await api('/demande/supprimer', { code: d.code }); etat.demandes = etat.demandes.filter(x => x.code !== d.code); fermerPanneau(); toast('Demande supprimée.'); } catch (e) { toast(e.message, true); }
+  });
+  if (d.sujet !== 'question') {
+    const pv = $('prevenir');
+    pv.addEventListener('change', () => { prevenirClient = pv.checked; try { localStorage.setItem('accPrevenir', pv.checked ? 'oui' : 'non'); } catch {} });
+    zone.querySelectorAll('.a-voiture').forEach(el => {
+      const id = el.dataset.id;
+      el.querySelector('.a-etapes').addEventListener('click', ev => {
+        const b = ev.target.closest('[data-etape]'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+        maj({ voiture: { id, etape: Number(b.dataset.etape), prevenir: pv.checked } });
+      });
+      el.querySelector('[data-act="note-voiture"]').addEventListener('change', ev => maj({ voiture: { id, note: ev.target.value } }));
+      el.querySelector('[data-act="retirer"]').addEventListener('click', () => { if (confirm('Retirer cette voiture de la demande ?')) maj({ retirerVoiture: id }); });
+    });
+    const fa = $('ajout-voiture');
+    fa.elements.voiture.addEventListener('change', () => { const autre = fa.elements.voiture.value === '__autre'; fa.elements.autre.hidden = !autre; if (autre) fa.elements.autre.focus(); });
+    fa.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const nom = fa.elements.voiture.value === '__autre' ? fa.elements.autre.value.trim() : fa.elements.voiture.value;
+      if (!nom) return toast('Écris le nom de la voiture.', true);
+      maj({ ajouterVoiture: nom, qte: Number(fa.elements.qte.value) || 1 });
+    });
+    zone.querySelector('[data-champ="prixFinal"]').addEventListener('change', ev => maj({ prixFinal: ev.target.value }));
+    zone.querySelector('[data-champ="recu"]').addEventListener('change', ev => maj({ paiement: { recu: Number(ev.target.value) || 0 } }));
+    zone.querySelector('[data-champ="paiement"]').addEventListener('change', ev => maj({ paiement: { statut: ev.target.value } }));
+    zone.querySelector('[data-act="tout-paye"]')?.addEventListener('click', () => maj({ paiement: { statut: 'payé' } }));
+  }
   const form = zone.querySelector('.a-repondre');
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
@@ -146,13 +256,149 @@ function ouvrirDemande(code) {
     } catch (e) { toast(e.message, true); ev.submitter && (ev.submitter.disabled = false); }
   });
 }
-function remplacer(d) { const k = etat.demandes.findIndex(x => x.code === d.code); if (k >= 0) etat.demandes[k] = d; if (etat.onglet === 'demandes') dessiner(); }
-async function majDemande(code, champs) {
-  try { const j = await api('/demande', { code, ...champs }); remplacer(j.demande); toast('Enregistré.'); } catch (e) { toast(e.message, true); }
+function remplacer(d) {
+  const k = etat.demandes.findIndex(x => x.code === d.code);
+  if (k >= 0) etat.demandes[k] = d; else etat.demandes.unshift(d);
+  if ($('panneau').hidden) dessiner(); else majPastille();
 }
+async function majDemande(code, champs) {
+  try {
+    const j = await api('/demande', { code, ...champs });
+    remplacer(j.demande);
+    if (!$('panneau').hidden) ouvrirDemande(code, true);
+    const v = champs.voiture;
+    toast(v && 'etape' in v ? `${j.demande.suivi.find(l => l.id === v.id)?.voiture || 'Voiture'} : ${etapes()[v.etape]}${j.prevenu ? ' · client prévenu sur Discord' : ''}` : 'Enregistré.');
+  } catch (e) { toast(e.message, true); }
+}
+function majPastille() { const n = etat.demandes.filter(d => d.statut === 'nouveau').length; $('nb-nouvelles').hidden = !n; $('nb-nouvelles').textContent = n; }
 async function rafraichirDemandes(silencieux) {
-  try { etat.demandes = (await api('/demandes')).demandes; if (etat.onglet === 'demandes' && $('panneau').hidden) dessiner(); else { const n = etat.demandes.filter(d => d.statut === 'nouveau').length; $('nb-nouvelles').hidden = !n; $('nb-nouvelles').textContent = n; } if (!silencieux) toast('À jour.'); }
-  catch (e) { if (!silencieux) toast(e.message, true); }
+  try {
+    etat.demandes = (await api('/demandes')).demandes;
+    if ($('panneau').hidden && ['demandes', 'suivi'].includes(etat.onglet) && !(silencieux && document.activeElement === $('recherche'))) dessiner(); else majPastille();
+    if (!silencieux) toast('À jour.');
+  } catch (e) { if (!silencieux) toast(e.message, true); }
+}
+
+/* ---------- demande ajoutée à la main (commande reçue sur Discord, en MP…) ---------- */
+function formNouvelleDemande() {
+  panneau(`
+    <span class="tag">Nouvelle demande</span>
+    <h2 id="panneau-titre">Ajouter une commande</h2>
+    <p class="a-gris">Pour une commande reçue ailleurs que sur le site (Discord, message privé…), afin de la suivre ici comme les autres.</p>
+    <form class="a-form" id="form-nouvelle">
+      <div class="a-grille2">
+        <label>Client (nom ou pseudo)<input name="nom" required maxlength="80"></label>
+        <label>Équipe<input name="equipe" maxlength="80"></label>
+        <label>E-mail (facultatif)<input name="email" type="email" maxlength="120"></label>
+        <label>Reçue par<select name="source"><option value="discord">Discord</option><option value="mp">Message privé</option><option value="autre">Autre</option></select></label>
+      </div>
+      <div class="a-etiquette">Voitures</div>
+      <div class="a-lignes-nv" id="lignes-nv"></div>
+      <button type="button" class="btn contour a-petit" id="plus-voiture" style="justify-self:start">+ Une autre voiture</button>
+      <div class="a-grille2">
+        <label>Prix total (€, facultatif)<input name="prixFinal" type="number" min="0" step="0.5" inputmode="decimal"></label>
+        <label>Échéance (facultatif)<input name="echeance" type="date"></label>
+      </div>
+      <label>Couleurs / idée<textarea name="message" rows="4" maxlength="2000"></textarea></label>
+      <div class="a-actions"><button class="btn" type="submit">Ajouter la demande</button></div>
+    </form>`);
+  const lignes = $('lignes-nv');
+  const ligne = () => { lignes.insertAdjacentHTML('beforeend', `<div class="a-ajout"><select name="v">${optionsVoitures()}</select><input name="autre" placeholder="Nom de la voiture" maxlength="60" hidden><input name="q" type="number" min="1" max="20" value="1" aria-label="Nombre"></div>`);
+    const l = lignes.lastElementChild; l.querySelector('select').addEventListener('change', e => { l.querySelector('[name=autre]').hidden = e.target.value !== '__autre'; }); };
+  ligne();
+  $('plus-voiture').addEventListener('click', ligne);
+  const f = $('form-nouvelle');
+  f.addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const voitures = [...lignes.children].map(l => ({ nom: l.querySelector('select').value === '__autre' ? l.querySelector('[name=autre]').value.trim() : l.querySelector('select').value, qte: Number(l.querySelector('[name=q]').value) || 1 })).filter(v => v.nom);
+    const e = f.elements, b = f.querySelector('[type=submit]'); b.disabled = true;
+    try {
+      const j = await api('/demande/nouvelle', { nom: e.nom.value, equipe: e.equipe.value, email: e.email.value, source: e.source.value, voitures, prixFinal: e.prixFinal.value, echeance: e.echeance.value, message: e.message.value });
+      etat.demandes.unshift(j.demande); toast(`Demande ${j.demande.code} ajoutée.`); ouvrirDemande(j.demande.code);
+    } catch (err) { toast(err.message, true); b.disabled = false; }
+  });
+}
+
+/* =====================================================================
+   SUIVI : tableau de bord (atelier voiture par voiture, argent, statistiques)
+   ===================================================================== */
+function vueSuivi() {
+  const D = etat.demandes.filter(d => d.sujet !== 'question');
+  const vivantes = D.filter(d => d.statut !== 'refusé');
+  const lignes = vivantes.flatMap(d => (d.suivi || []).map(l => ({ ...l, d })));
+  const enCours = lignes.filter(l => l.etape < LIVREE() && ACTIVES(l.d));
+  const moisCle = t => new Date(t).toLocaleDateString('sv-SE').slice(0, 7), ceMois = moisCle(Date.now());
+  const livreesMois = lignes.filter(l => l.etape === LIVREE() && l.livree && moisCle(l.livree) === ceMois).length;
+  const aEncaisser = D.filter(ENGAGEES).reduce((a, d) => a + reste(d), 0);
+  const encaisse = D.reduce((a, d) => a + ((d.paiement && d.paiement.recu) || 0), 0);
+  const retard = D.filter(enRetard);
+  const envoyes = D.filter(d => d.statut === 'devis envoyé').length;
+  const decides = D.filter(d => ['accepté', 'terminé', 'refusé'].includes(d.statut));
+  const taux = decides.length ? Math.round(decides.filter(ENGAGEES).length / decides.length * 100) : null;
+  const delais = D.filter(d => d.statut === 'terminé').map(d => { const fin = Math.max(...(d.suivi || []).map(l => l.livree || 0)); return fin ? (fin - d.at) / 864e5 : null; }).filter(x => x != null);
+  const kpi = (n, t, s, cls = '') => `<div class="a-kpi ${cls}"><b>${n}</b><span>${t}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+  // atelier : une colonne par étape (hors « livrée »), puis les dernières livrées
+  const colonnes = etapes().slice(0, -1).map((e, i) => {
+    const l = enCours.filter(x => x.etape === i).sort((a, b) => (b.d.priorite - a.d.priorite) || (a.d.echeance || '9').localeCompare(b.d.echeance || '9'));
+    return `<div class="a-col"><h4>${esc(e)} <span>${l.length}</span></h4>${l.map(carteAtelier).join('') || '<p class="a-gris a-petit-texte">—</p>'}</div>`;
+  }).join('');
+  const dernieres = lignes.filter(l => l.etape === LIVREE() && l.livree).sort((a, b) => b.livree - a.livree).slice(0, 6);
+  // voitures les plus demandées et catégories
+  const compte = new Map(), cats = new Map();
+  for (const d of vivantes) for (const v of d.voitures || []) { compte.set(v.nom, (compte.get(v.nom) || 0) + v.qte); const c = classeDe(v.nom) || 'Autre'; cats.set(c, (cats.get(c) || 0) + v.qte); }
+  const top = [...compte].sort((a, b) => b[1] - a[1]).slice(0, 8), maxTop = top[0] ? top[0][1] : 1;
+  const totCat = [...cats.values()].reduce((a, b) => a + b, 0) || 1;
+  // 6 derniers mois
+  const mois = []; for (let k = 5; k >= 0; k--) { const t = new Date(); t.setDate(1); t.setMonth(t.getMonth() - k); mois.push(t.toLocaleDateString('sv-SE').slice(0, 7)); }
+  const parMois = mois.map(m => {
+    const recues = D.filter(d => moisCle(d.at) === m);
+    return { m, demandes: recues.length, voitures: recues.reduce((a, d) => a + (d.nb || 0), 0),
+      livrees: lignes.filter(l => l.livree && moisCle(l.livree) === m).length,
+      encaisse: D.filter(d => d.paiement && d.paiement.date && moisCle(d.paiement.date) === m).reduce((a, d) => a + d.paiement.recu, 0) };
+  });
+  const maxM = Math.max(1, ...parMois.map(x => x.encaisse));
+  $('vue-suivi').innerHTML = `
+    <div class="a-kpis">
+      ${kpi(enCours.length, 'voitures en cours', `${lignes.filter(l => l.etape === 0 && ACTIVES(l.d)).length} pas encore commencées`)}
+      ${kpi(livreesMois, 'livrées ce mois-ci', `${lignes.filter(l => l.etape === LIVREE()).length} au total`)}
+      ${kpi(prixTxt(aEncaisser), 'à encaisser', 'commandes acceptées ou terminées', aEncaisser ? 'rouge' : '')}
+      ${kpi(prixTxt(encaisse), 'encaissé au total', `${prixTxt(parMois[5].encaisse)} ce mois-ci`)}
+      ${kpi(retard.length, 'en retard', retard.length ? retard.map(d => esc(d.nom)).slice(0, 3).join(', ') : 'aucune échéance dépassée', retard.length ? 'rouge' : '')}
+      ${kpi(taux == null ? '—' : taux + ' %', 'devis acceptés', `${envoyes} devis en attente de réponse${delais.length ? ` · ${Math.round(delais.reduce((a, b) => a + b, 0) / delais.length)} j en moyenne` : ''}`)}
+    </div>
+    <div class="a-barre"><h3 style="margin:0">Atelier · voiture par voiture</h3>
+      <div class="a-actions"><button type="button" class="btn contour a-petit" data-action="export-csv">Exporter (Excel / CSV)</button></div></div>
+    <div class="a-atelier">${colonnes}</div>
+    ${dernieres.length ? `<h3>Dernières livrées</h3><div class="a-livrees-recentes">${dernieres.map(l => `<button type="button" class="a-tuile" data-code="${esc(l.d.code)}"><b>✓ ${esc(l.voiture)}</b><small>${esc(l.d.nom)} · ${quand(l.livree)}</small></button>`).join('')}</div>` : ''}
+    <div class="a-stats">
+      <section><h3>Voitures les plus demandées</h3>${top.length ? `<ul class="a-barres">${top.map(([n, k]) => `<li><span>${esc(n)}</span><i style="--p:${k / maxTop}"></i><b>${k}</b></li>`).join('')}</ul>` : '<p class="a-gris">Pas encore de données.</p>'}
+        ${cats.size ? `<p class="a-cats">${[...cats].sort((a, b) => b[1] - a[1]).map(([c, k]) => `<span>${esc(c)} <b>${Math.round(k / totCat * 100)} %</b></span>`).join('')}</p>` : ''}</section>
+      <section><h3>6 derniers mois</h3><table class="a-table"><thead><tr><th>Mois</th><th>Demandes</th><th>Voitures</th><th>Livrées</th><th>Encaissé</th></tr></thead><tbody>
+        ${parMois.map(x => `<tr><td>${new Date(x.m + '-15').toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' })}</td><td>${x.demandes}</td><td>${x.voitures}</td><td>${x.livrees}</td><td><span class="a-mini-barre" style="--p:${x.encaisse / maxM}"></span>${prixTxt(x.encaisse)}</td></tr>`).join('')}
+      </tbody></table></section>
+    </div>`;
+}
+function carteAtelier(l) {
+  const d = l.d, suiv = etapes()[l.etape + 1];
+  return `<div class="a-carte-at${enRetard(d) ? ' a-retard' : ''}">
+    <button type="button" class="a-carte-corps" data-code="${esc(d.code)}"><b>${d.priorite ? '<span class="a-etoile">★</span> ' : ''}${esc(l.voiture)}</b><small>${esc(d.nom)}${d.equipe ? ` · ${esc(d.equipe)}` : ''}</small>${l.note ? `<small class="a-note-at">${esc(l.note)}</small>` : ''}${echeanceTxt(d)}</button>
+    ${suiv ? `<button type="button" class="a-avancer" data-action="avancer" data-c="${esc(d.code)}" data-id="${esc(l.id)}" data-etape="${l.etape + 1}" title="Passer à « ${esc(suiv)} »">→ ${esc(suiv)}</button>` : ''}
+  </div>`;
+}
+// export de toutes les demandes (une ligne par voiture) pour Excel
+function exporterCSV() {
+  const cel = v => { const s = String(v ?? ''); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const L = [['Code', 'Reçue le', 'Client', 'Équipe', 'E-mail', 'Statut', 'Voiture', 'Catégorie', 'Étape', 'Livrée le', 'Note voiture', 'Prix total', 'Reçu', 'Paiement', 'Échéance']];
+  for (const d of etat.demandes.filter(x => x.sujet !== 'question')) {
+    const base = [d.code, new Date(d.at).toLocaleDateString('fr-FR'), d.nom, d.equipe, d.email, d.statut];
+    const fin = [d.prixTotal, (d.paiement && d.paiement.recu) || 0, (d.paiement && d.paiement.statut) || 'non payé', d.echeance ? d.echeance.split('-').reverse().join('/') : ''];
+    const s = d.suivi && d.suivi.length ? d.suivi : [{ voiture: '', etape: null }];
+    for (const l of s) L.push([...base, l.voiture, classeDe(l.voiture), l.etape == null ? '' : etapes()[l.etape], l.livree ? new Date(l.livree).toLocaleDateString('fr-FR') : '', l.note || '', ...fin]);
+  }
+  const blob = new Blob(['﻿' + L.map(r => r.map(cel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `aerocc-demandes-${aujourdhui()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Fichier téléchargé : il s’ouvre dans Excel.');
 }
 
 /* =====================================================================
@@ -380,16 +626,17 @@ function formEquipe(k) {
 
 /* ---------- fenêtre ---------- */
 let retourFocus = null;
-function panneau(html) {
-  retourFocus = document.activeElement;
+function panneau(html, garder) {
+  if (!garder || $('panneau').hidden) retourFocus = document.activeElement;
   $('panneau-contenu').innerHTML = html; $('panneau').hidden = false;
   document.documentElement.classList.add('zoom-ouvert');
+  if (garder) return; // mise à jour de la fenêtre déjà ouverte : on reste où on était
   $('panneau').querySelector('.a-boite').scrollTop = 0;
   ($('panneau-contenu').querySelector('input:not([type=file]):not([type=checkbox]), select, textarea') || $('panneau').querySelector('.a-fermer')).focus({ preventScroll: true });
 }
 function fermerPanneau() {
   $('panneau').hidden = true; document.documentElement.classList.remove('zoom-ouvert');
-  if (etat.onglet === 'demandes') dessiner();
+  if (['demandes', 'suivi'].includes(etat.onglet)) dessiner();
   retourFocus?.focus?.();
 }
 
@@ -462,8 +709,14 @@ function brancherPanel() {
     const b = ev.target.closest('button'); if (!b) return;
     const k = Number(b.dataset.k), L = etat.contenu.livrees, E = etat.contenu.equipes;
     if (b.dataset.filtre) { etat.filtre = b.dataset.filtre; dessiner(); }
+    else if (b.dataset.action === 'avancer') {
+      b.disabled = true;
+      await majDemande(b.dataset.c, { voiture: { id: b.dataset.id, etape: Number(b.dataset.etape), prevenir: prevenirClient } });
+    }
     else if (b.dataset.code) ouvrirDemande(b.dataset.code);
     else if (b.dataset.action === 'rafraichir') rafraichirDemandes();
+    else if (b.dataset.action === 'nouvelle-demande') formNouvelleDemande();
+    else if (b.dataset.action === 'export-csv') exporterCSV();
     else if (b.dataset.action === 'nouvelle-livree') formLivree(null);
     else if (b.dataset.action === 'modifier-livree') formLivree(k);
     else if (b.dataset.action === 'poster-discord') posterSurDiscord(b, L[k]);
