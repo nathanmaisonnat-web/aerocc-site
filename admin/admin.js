@@ -26,6 +26,8 @@ function toast(texte, erreur, lien) {
 }
 const quand = at => new Date(at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const prixTxt = n => `${Number(n).toLocaleString('fr-FR')} €`;
+// adresse du client dans un lien mailto: encodée, pour qu'une adresse piégée (« a@b.fr?bcc=… ») n'ajoute pas de destinataire caché
+const adresseMail = e => encodeURIComponent(String(e || '')).replace(/%40/g, '@');
 // les images du contenu sont écrites depuis la racine du site (images/…) : depuis /admin/, il faut remonter d'un dossier
 const chemin = u => (!u || /^(\/|https?:)/.test(u) ? u : `../${u}`);
 const pourAffichage = () => {
@@ -184,7 +186,7 @@ function ouvrirDemande(code, garder) {
 
     <h3>Client</h3>
     <dl class="a-fiche">
-      ${d.email ? `<dt>E-mail</dt><dd><a class="a-lien" href="mailto:${esc(d.email)}">${esc(d.email)}</a></dd>` : ''}
+      ${d.email ? `<dt>E-mail</dt><dd><a class="a-lien" href="mailto:${esc(adresseMail(d.email))}">${esc(d.email)}</a></dd>` : ''}
       ${d.equipe ? `<dt>Équipe</dt><dd>${esc(d.equipe)}</dd>` : ''}
       ${d.couleurs ? `<dt>Couleurs</dt><dd>${esc(d.couleurs)}</dd>` : ''}
       ${d.nb ? `<dt>Voitures</dt><dd>${(d.voitures || []).map(v => `${v.qte > 1 ? `<b>${v.qte} ×</b> ` : ''}${esc(v.nom)}`).join('<br>')}</dd>
@@ -250,7 +252,7 @@ function ouvrirDemande(code, garder) {
     try {
       const j = await api('/repondre', { code: d.code, texte, prix, via });
       remplacer(j.demande);
-      if (via === 'email') location.href = `mailto:${d.email}?subject=${encodeURIComponent(`Votre ${d.sujet === 'question' ? 'question' : 'devis'} ${d.code} — Aero CC Design`)}&body=${encodeURIComponent(texte)}`;
+      if (via === 'email') location.href = `mailto:${adresseMail(d.email)}?subject=${encodeURIComponent(`Votre ${d.sujet === 'question' ? 'question' : 'devis'} ${d.code} — Aero CC Design`)}&body=${encodeURIComponent(texte)}`;
       toast(via === 'discord' ? 'Envoyé dans son ticket Discord.' : 'Réponse notée : ta messagerie s’ouvre.');
       ouvrirDemande(d.code);
     } catch (e) { toast(e.message, true); ev.submitter && (ev.submitter.disabled = false); }

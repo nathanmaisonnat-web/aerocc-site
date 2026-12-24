@@ -113,3 +113,14 @@ Les règles Nginx du site sont dans `deploy/nginx-regles.conf` : rechargées tou
 
 L'aperçu privé `https://endurance-driving-school.fr/apercu/corentin/` (onglet « 🎨 Mon site » de l'espace membres EDS)
 affiche ce même dossier `/var/www/aerocc`.
+
+## Sécurité
+
+- **En-têtes** (`deploy/nginx-regles.conf`) : CSP stricte (scripts, images, polices et appels uniquement depuis designedbyc.fr),
+  HSTS, Permissions-Policy, anti-iframe, version de Nginx cachée. Une `location` qui a son propre `add_header` perd ces en-têtes :
+  ne pas en ajouter (utiliser `expires` pour le cache).
+- **Scripts écrits dans les pages** (logo animé d'entrée, page 404) : autorisés par leur empreinte sha256 dans la CSP.
+  Si l'un d'eux change, recalculer l'empreinte (`echo -n '<contenu du script>' | openssl dgst -sha256 -binary | base64`) et la remplacer dans la CSP.
+- **Panel** : modifications refusées si elles viennent d'un autre site ; rien n'est lu sans session ; l'accès donné par un nom
+  d'utilisateur Discord est lié au compte de la première connexion (un nom repris par quelqu'un d'autre n'ouvre pas le panel).
+- **Tickets** : 8 codes faux par heure et par compte Discord au plus (impossible de deviner le code d'un autre client).
